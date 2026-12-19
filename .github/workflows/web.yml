@@ -1,12 +1,12 @@
-# Builds the Unidesc web app (PWA) and publishes it on GitHub Pages:
+# Builds the Unidesc web app (PWA) for GitHub Pages:
 #   https://okafor-onyedikachukwu-flourish.github.io/unidesc/
-# Runs on every push to main, or by hand (Actions > Web app > Run workflow).
-# One-time setup: Settings > Pages > Build and deployment > Source: GitHub Actions.
-name: Web app
+# Only by hand (Actions > Web app on GitHub Pages > Run workflow). GitHub Pages on a free account
+# needs the repository to be public, so the web app is hosted on Vercel instead (vercel.json),
+# which builds it on every push by itself. Kept for if the repository is ever made public.
+# One-time setup then: Settings > Pages > Build and deployment > Source: GitHub Actions.
+name: Web app on GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

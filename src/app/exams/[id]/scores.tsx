@@ -158,6 +158,13 @@ export default function ExamScores() {
               }
             />
           </Card>
+          <Button
+            variant="secondary"
+            icon="git-compare-outline"
+            title="Compare with an earlier exam"
+            onPress={() => router.push({ pathname: '/compare', params: classId === null ? { after: String(id) } : { after: String(id), classId: String(classId) } })}
+            style={{ marginTop: space.md }}
+          />
 
           <SectionTitle
             right={

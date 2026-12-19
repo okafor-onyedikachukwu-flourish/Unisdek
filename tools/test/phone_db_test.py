@@ -358,4 +358,28 @@ try:
     r.execute(change_sql, (2, "Maths", "2026-12-19", 2)); raise AssertionError("same student twice in a class")
 except sqlite3.IntegrityError as e: assert "UNIQUE" in str(e)
 print("question report queries, changing a saved script: ok")
+
+
+# The exam record's queries (src/lib/db/records.ts).
+rsrc = open("src/lib/db/records.ts").read()
+rec_sqls = re.findall(r"`([^`]*)`", rsrc)
+opt_sql = next(x for x in rec_sqls if "json_group_array" in x)
+res_sql = next(x for x in rec_sqls if "s.exam_id = ? AND" in x)
+all_sql = next(x for x in rec_sqls if "JOIN exams e ON e.id = s.exam_id JOIN classes" in x)
+t = sqlite3.connect(":memory:"); t.execute("PRAGMA foreign_keys = ON"); t.executescript(SCHEMA)
+t.execute("insert into classes(id, name) values (1, 'SS1A'), (2, 'SS1B')")
+t.execute("insert into exams(id, title, question_count, option_count) values (1, 'Maths 1st term', 2, 4), (2, 'Maths 2nd term', 2, 4), (3, 'No scores', 2, 4)")
+t.executemany("insert into exam_classes values (?, ?)", [(1, 1), (1, 2), (2, 1), (3, 1)])
+t.executemany("insert into answer_keys values (?,?,?,1)", [(1, 1, 'A'), (1, 2, 'B'), (2, 1, 'A'), (2, 2, 'B')])
+for sid, ex, cls, name, subj, day, a1, a2 in [(1, 1, 1, 'Ada Obi', 'Mathematics', '2026-10-10', 'A', 'C'), (2, 1, 2, 'Chidi Okeke', 'Mathematics', '2026-10-11', 'A', 'B'),
+                                                (3, 2, 1, 'Ada Obi', 'Mathematics', '2027-02-01', 'A', 'B')]:
+    t.execute("insert into saved_scripts(id, exam_id, class_id, student_name, subject, written_on, sheet_type, read_by) values (?,?,?,?,?,?,'omr','phone')", (sid, ex, cls, name, subj, day))
+    t.executemany("insert into saved_answers(script_id, question_no, chosen, source) values (?,?,?,'omr')", [(sid, 1, a1), (sid, 2, a2)])
+opts = t.execute(opt_sql).fetchall()
+assert [(o[0], o[2]) for o in opts] == [(2, '2027-02-01'), (1, '2026-10-11')], opts
+assert json.loads(opts[1][3]) == ["Mathematics"] and sorted(json.loads(opts[1][4])) == [1, 2], opts[1]
+assert sorted(t.execute(res_sql, (1, None, None)).fetchall()) == [(1, 'Ada Obi', 1, 'SS1A', 1.0, 2.0), (2, 'Chidi Okeke', 2, 'SS1B', 2.0, 2.0)]
+assert t.execute(res_sql, (1, 2, 2)).fetchall() == [(2, 'Chidi Okeke', 2, 'SS1B', 2.0, 2.0)]
+assert len(t.execute(all_sql).fetchall()) == 3
+print("exam record queries: ok")
 print("ALL PHONE DB TESTS PASSED")

@@ -4,7 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, Text, View } from 'react-native';
 import { StatTile, TapCard, TileRow } from '../../components/scores';
 import { colors, radius, space } from '../../components/theme';
-import { EmptyState, ErrorView, LoadingView, Screen, SectionTitle } from '../../components/ui';
+import { Button, EmptyState, ErrorView, LoadingView, Screen, SectionTitle } from '../../components/ui';
 import { examSummaries, formatPercent, type ExamSummary } from '../../lib/db/scores';
 import { PHOTOS } from '../../lib/photos';
 import { useSettings } from '../../lib/settings';
@@ -44,6 +44,16 @@ export default function Scores() {
         <StatTile label="Scripts saved" value={String(total)} />
         <StatTile label="Exams with scores" value={String(scored.length)} />
       </TileRow>
+
+      {scored.length >= 2 ? (
+        <Button
+          variant="secondary"
+          icon="git-compare-outline"
+          title="Compare two exams: who improved?"
+          onPress={() => router.push('/compare')}
+          style={{ marginTop: space.md }}
+        />
+      ) : null}
 
       <SectionTitle>Choose an exam</SectionTitle>
       <View style={{ gap: space.md }}>

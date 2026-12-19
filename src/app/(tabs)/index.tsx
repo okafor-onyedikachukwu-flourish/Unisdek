@@ -1,13 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { UpdateBanner } from '../../components/UpdateBanner';
 import { ProgressBar, TapCard } from '../../components/scores';
 import { colors, radius, space } from '../../components/theme';
-import { Badge, Button, EmptyState, ErrorView, LoadingView, Screen, SectionTitle } from '../../components/ui';
+import { Badge, Banner, Button, EmptyState, ErrorView, LoadingView, Screen, SectionTitle } from '../../components/ui';
+import { watchPiles } from '../../lib/batch/reader';
 import { listClasses } from '../../lib/db/classes';
 import { listExams, type Exam } from '../../lib/db/exams';
+import { listPiles } from '../../lib/db/piles';
+import { queueCount } from '../../lib/db/queue';
 import { examSummaries, formatPercent, type ExamSummary } from '../../lib/db/scores';
 import { optionsLabel } from '../../lib/exams';
 import { PHOTOS } from '../../lib/photos';
@@ -21,13 +25,21 @@ export default function Exams() {
   const { settings } = useSettings();
   const passMark = settings?.passMarkPercent ?? 50;
   const { data, loading, error, reload, refreshing, refresh } = useLoad(
-    async () => ({ exams: await listExams(db), summaries: await examSummaries(db, passMark), classes: (await listClasses(db)).length }),
+    async () => ({
+      exams: await listExams(db),
+      summaries: await examSummaries(db, passMark),
+      classes: (await listClasses(db)).length,
+      piles: await listPiles(db),
+      queue: await queueCount(db),
+    }),
     `exams:${passMark}`,
   );
+  // The count of scripts to check goes up as Skora reads a pile in the background.
+  useEffect(() => watchPiles(reload), [reload]);
 
   if (loading) return <LoadingView />;
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
-  const { exams, summaries, classes } = data!;
+  const { exams, summaries, classes, piles, queue } = data!;
   const byId = new Map(summaries.map((s) => [s.examId, s]));
 
   if (exams.length === 0) {
@@ -63,6 +75,7 @@ export default function Exams() {
   return (
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <UpdateBanner />
+      <ToCheck piles={piles} queue={queue.total} />
       {carryOn ? <CarryOn exam={carryOn.e} summary={carryOn.s} /> : null}
 
       <SectionTitle>{`${exams.length} ${exams.length === 1 ? 'exam' : 'exams'}`}</SectionTitle>
@@ -72,6 +85,29 @@ export default function Exams() {
         ))}
       </View>
     </Screen>
+  );
+}
+
+/** Scripts waiting for the teacher (in piles, and kept for later), so none get forgotten. One tap goes to them. */
+function ToCheck({ piles, queue }: { piles: { id: number; check: number }[]; queue: number }) {
+  const withChecks = piles.filter((p) => p.check > 0);
+  const total = withChecks.reduce((n, p) => n + p.check, 0) + queue;
+  if (total === 0) return null;
+  const go = () => {
+    if (withChecks.length === 1 && queue === 0) router.push({ pathname: '/piles/[id]', params: { id: String(withChecks[0].id) } });
+    else if (withChecks.length === 0) router.push('/waiting');
+    else router.navigate('/scan');
+  };
+  return (
+    <View style={{ marginBottom: space.md }}>
+      <Banner
+        tone="warning"
+        icon="alert-circle-outline"
+        title={`${total} ${total === 1 ? 'script is' : 'scripts are'} waiting for you to check`}
+        text="Skora wasn't sure about something on them. Check and save them."
+        action={<Button small title="Check them" onPress={go} />}
+      />
+    </View>
   );
 }
 

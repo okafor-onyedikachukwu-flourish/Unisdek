@@ -72,6 +72,8 @@ function RootNavigator() {
         <Stack.Screen name="exams/[id]/questions" options={{ title: 'Question by question' }} />
         <Stack.Screen name="exams/[id]/pile" options={{ title: 'Scan a pile', presentation: 'modal' }} />
         <Stack.Screen name="piles/[id]" options={{ title: 'Pile' }} />
+        <Stack.Screen name="compare" options={{ title: 'Compare exams' }} />
+        <Stack.Screen name="students/[name]" options={{ title: 'Student' }} />
         <Stack.Screen name="scripts/[id]" options={{ title: 'Script' }} />
         <Stack.Screen name="waiting" options={{ title: 'Kept for later' }} />
         <Stack.Screen name="about" options={{ headerShown: false }} />

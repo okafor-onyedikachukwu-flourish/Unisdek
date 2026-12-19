@@ -213,6 +213,14 @@ export default function ScriptScreen() {
         />
       )}
 
+      <Button
+        variant="secondary"
+        icon="trending-up-outline"
+        title={`All of ${script.studentName}'s scores`}
+        onPress={() => router.push({ pathname: '/students/[name]', params: { name: script.studentName } })}
+        style={{ marginTop: space.md }}
+      />
+
       <SectionTitle>Name</SectionTitle>
       {renaming !== null ? (
         <Card style={{ gap: space.sm }}>

@@ -1,6 +1,7 @@
-// Skora phone database (SQLite). Current version: 2.
+// Skora phone database (SQLite). Current version: 3.
 //   SCHEMA          creates everything on a new phone (PRAGMA user_version 0).
 //   MIGRATE_1_TO_2  upgrades a phone that ran the first test build.
+//   MIGRATE_2_TO_3  adds batch scanning (piles of scripts).
 // Tested by tools/test/phone_db_test.py. Never change a released version:
 // add the next MIGRATE_n_TO_m instead.
 
@@ -370,8 +371,65 @@ UNION
 SELECT class_id, student_name, name_key FROM saved_scripts;
 `;
 
-export const SCHEMA = BASE + EXAMS + `
-PRAGMA user_version = 2;
+const BATCHES = `
+-- Batch scanning: a pile of one class's scripts, photographed one after
+-- another. The teacher sets the class, subject and date once; Skora reads
+-- each script in the background, saves it by itself when every answer is
+-- clear and the name matches a student it knows, and keeps the rest for
+-- her to check at the end.
+--   auto_save   0 = keep every script for the teacher to check and save
+CREATE TABLE batches (
+  id          INTEGER PRIMARY KEY,
+  exam_id     INTEGER NOT NULL REFERENCES exams (id) ON DELETE CASCADE,
+  class_id    INTEGER NOT NULL,
+  subject     TEXT NOT NULL CHECK (length(trim(subject)) BETWEEN 1 AND 80),
+  written_on  TEXT NOT NULL CHECK (date(written_on) IS written_on),
+  sheet_type  TEXT NOT NULL CHECK (sheet_type IN ('omr', 'handwritten')),
+  auto_save   INTEGER NOT NULL DEFAULT 1 CHECK (auto_save IN (0, 1)),
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  FOREIGN KEY (exam_id, class_id) REFERENCES exam_classes (exam_id, class_id) ON DELETE CASCADE
+);
+CREATE INDEX batches_exam ON batches (exam_id);
+
+-- One script of a pile.
+--   status        open     handwritten script still being photographed (more pages may come)
+--                 new      photographed, waiting to be read
+--                 reading  being read now
+--                 gemini   read by the phone; some answers wait for Gemini
+--                 asking   Gemini is reading it now
+--                 check    for the teacher to check and save (note says why)
+--                 saved    saved as script_id; its photos are deleted
+--   photos        JSON list of page photos [{"name":"x.jpg","width":1500,"height":2000}]
+--                 in the scans folder (first the photos taken, then the read pages)
+--   answers       JSON, the answers as the result screen shows them, once read
+--   phone_answers JSON, handwritten: what the phone read, so Gemini can be asked again
+--   name_read     the name as written on the script, if Skora could read it
+--   student_name  the student Skora matched (or the name it was saved under)
+--   gemini_state  handwritten: used, off, later (try again) or failed
+CREATE TABLE batch_scripts (
+  id             INTEGER PRIMARY KEY,
+  batch_id       INTEGER NOT NULL REFERENCES batches (id) ON DELETE CASCADE,
+  status         TEXT NOT NULL DEFAULT 'new'
+                   CHECK (status IN ('open', 'new', 'reading', 'gemini', 'asking', 'check', 'saved')),
+  photos         TEXT NOT NULL DEFAULT '[]' CHECK (json_valid(photos)),
+  answers        TEXT CHECK (answers IS NULL OR json_valid(answers)),
+  phone_answers  TEXT CHECK (phone_answers IS NULL OR json_valid(phone_answers)),
+  read_by        TEXT CHECK (read_by IS NULL OR read_by IN ('phone', 'gemini', 'both')),
+  gemini_state   TEXT CHECK (gemini_state IS NULL OR gemini_state IN ('used', 'off', 'later', 'failed')),
+  name_read      TEXT,
+  student_name   TEXT,
+  note           TEXT,
+  script_id      INTEGER REFERENCES saved_scripts (id) ON DELETE SET NULL,
+  score          REAL,
+  max_score      REAL,
+  created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX batch_scripts_batch ON batch_scripts (batch_id, status);
+CREATE INDEX batch_scripts_status ON batch_scripts (status, id);
+`;
+
+export const SCHEMA = BASE + EXAMS + BATCHES + `
+PRAGMA user_version = 3;
 `;
 
 export const MIGRATE_1_TO_2 = `
@@ -390,4 +448,8 @@ DROP TABLE IF EXISTS exam_classes;
 DROP TABLE IF EXISTS exams;
 ` + EXAMS + `
 PRAGMA user_version = 2;
+`;
+
+export const MIGRATE_2_TO_3 = BATCHES + `
+PRAGMA user_version = 3;
 `;

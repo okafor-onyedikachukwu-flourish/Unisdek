@@ -21,11 +21,11 @@ export const MAX_PAGES = 4;
 
 export type PreparedPage = ScriptPage;
 
-/** Saves an upright, reduced copy of a page photo in Skora's scans folder. */
-export async function preparePage(uri: string): Promise<PreparedPage> {
+/** Saves an upright, reduced copy of a page photo in Skora's scans folder (named prefix + random). */
+export async function preparePage(uri: string, prefix = ''): Promise<PreparedPage> {
   const image = await ImageManipulator.manipulate(uri, { maxWidth: PAGE_SIDE, maxHeight: PAGE_SIDE }).renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 });
-  const target = new File(scansDir(), `${randomUUID()}.jpg`);
+  const target = new File(scansDir(), `${prefix}${randomUUID()}.jpg`);
   new File(saved.uri).moveSync(target);
   return { uri: target.uri, width: saved.width, height: saved.height };
 }
@@ -107,6 +107,8 @@ export async function readHandwrittenScript(opts: {
   optionCount: 4 | 5;
   pages: PreparedPage[];
   settings: Settings;
+  /** A pile keeps the photos even when no answers are found, so the teacher can see which script it was. */
+  keepPhotos?: boolean;
 }): Promise<HandwrittenResult> {
   const { examId, questionCount, optionCount, pages, settings } = opts;
   const phoneRead = await readOnPhone(pages, questionCount, optionCount);
@@ -117,7 +119,7 @@ export async function readHandwrittenScript(opts: {
 
   // Nothing on the photo looks like answers, and Gemini is off: say so straight away.
   if (phoneFound === 0 && !settings.geminiOn) {
-    for (const p of pages) deletePhoto(p.uri);
+    if (!opts.keepPhotos) for (const p of pages) deletePhoto(p.uri);
     return {
       ok: false,
       message:

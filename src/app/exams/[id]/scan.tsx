@@ -10,7 +10,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Paths } from 'expo-file-system';
 import { colors, radius, space } from '../../../components/theme';
 import { Button, EmptyState, ErrorView, LoadingView } from '../../../components/ui';
+import { kickPiles, watchPiles } from '../../../lib/batch/reader';
 import { getExam, type Exam } from '../../../lib/db/exams';
+import {
+  addPilePage,
+  addPileScript,
+  closeOpen,
+  getPile,
+  keepPilePhoto,
+  lastPileScriptId,
+  pileCounts,
+  removePileScript,
+  unreadable,
+  type Pile,
+  type PileCounts,
+} from '../../../lib/db/piles';
 import { queuedPhotoNames } from '../../../lib/db/queue';
 import { friendlyError } from '../../../lib/errors';
 import { formatMarks } from '../../../lib/exams';
@@ -23,17 +37,20 @@ import { useSettings } from '../../../lib/settings';
 import { useLoad } from '../../../lib/useLoad';
 
 export default function ScanScreen() {
-  const { id: idParam } = useLocalSearchParams<{ id: string }>();
+  // pile: photograph a pile of scripts (batch scanning); from=pile: opened from the pile's page.
+  const { id: idParam, pile: pileParam, from } = useLocalSearchParams<{ id: string; pile?: string; from?: string }>();
   const db = useSQLiteContext();
   const [permission, requestPermission] = useCameraPermissions();
-  const { data: exam, loading, error, reload } = useLoad(async () => {
+  const { data, loading, error, reload } = useLoad(async () => {
     const e = await getExam(db, Number(idParam));
     if (!e) throw new Error('This exam was deleted.');
-    return e;
-  }, idParam);
+    const pile = pileParam ? await getPile(db, Number(pileParam)) : null;
+    if (pileParam && !pile) throw new Error('This pile is finished.');
+    return { exam: e, pile };
+  }, `${idParam}:${pileParam ?? ''}`);
 
   if (loading || !permission) return <LoadingView />;
-  if (error && !exam) return <ErrorView message={error} onRetry={reload} />;
+  if (error && !data) return <ErrorView message={error} onRetry={reload} />;
   if (!permission.granted) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.bg }}>
@@ -51,12 +68,12 @@ export default function ScanScreen() {
       </View>
     );
   }
-  return <Scanner exam={exam!} />;
+  return <Scanner exam={data!.exam} pile={data!.pile} backToPile={from === 'pile'} />;
 }
 
 type Notice = { tone: 'warning' | 'success'; title: string; text: string };
 
-function Scanner({ exam }: { exam: Exam }) {
+function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; backToPile: boolean }) {
   const insets = useSafeAreaInsets();
   const db = useSQLiteContext();
   const { settings } = useSettings();
@@ -67,7 +84,7 @@ function Scanner({ exam }: { exam: Exam }) {
   const [torch, setTorch] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [saved, setSaved] = useState(exam.saved);
-  const [mode, setMode] = useState<ScanMode>(() => getScanMode(exam.id));
+  const [mode, setMode] = useState<ScanMode>(() => pile?.sheetType ?? getScanMode(exam.id));
   const [pages, setPages] = useState<PreparedPage[]>([]);
   const pagesRef = useRef(pages);
   useEffect(() => {
@@ -83,6 +100,122 @@ function Scanner({ exam }: { exam: Exam }) {
       for (const p of pagesRef.current) deletePhoto(p.uri);
     };
   }, [db]);
+
+  // ---- Pile (batch scanning): photograph script after script; Skora reads them meanwhile. ----
+  const [counts, setCounts] = useState<PileCounts | null>(null);
+  /** Handwritten piles: the script being photographed, which may get more pages. */
+  const [openItem, setOpenItem] = useState<{ id: number; pages: number } | null>(null);
+  const [taking, setTaking] = useState(false);
+  const [taken, setTaken] = useState<number | null>(null);
+  /** A script of this pile Skora could not read at all: the teacher can photograph it again now. */
+  const [unread, setUnread] = useState<{ itemId: number; number: number; text: string } | null>(null);
+  const settingsRef = useRef(settings);
+  useEffect(() => {
+    settingsRef.current = settings;
+  }, [settings]);
+  const kick = useCallback(() => {
+    if (settingsRef.current) kickPiles(db, settingsRef.current);
+  }, [db]);
+
+  useEffect(() => {
+    if (!pile) return;
+    let active = true;
+    let since = Infinity;
+    const shown = new Set<number>();
+    const refresh = async () => {
+      const c = await pileCounts(db, pile.id);
+      if (!active) return;
+      setCounts(c);
+      const fresh = (await unreadable(db, pile.id, since)).filter((b) => !shown.has(b.id));
+      if (!active || fresh.length === 0) return;
+      for (const b of fresh) shown.add(b.id);
+      const b = fresh[fresh.length - 1];
+      setUnread({ itemId: b.id, number: b.number, text: b.note ?? '' });
+    };
+    lastPileScriptId(db)
+      .then((id) => {
+        since = id;
+        return refresh();
+      })
+      .catch(() => undefined);
+    const stop = watchPiles(() => {
+      refresh().catch(() => undefined);
+    });
+    return () => {
+      active = false;
+      stop();
+      // Leaving the camera: the script being photographed is complete.
+      closeOpen(db, pile.id)
+        .then(kick)
+        .catch(() => undefined);
+    };
+  }, [db, pile, kick]);
+
+  useEffect(() => {
+    if (taken === null) return;
+    const t = setTimeout(() => setTaken(null), 1200);
+    return () => clearTimeout(t);
+  }, [taken]);
+
+  /** Photographs one script of the pile; `addPage` adds the photo to the open handwritten script. */
+  async function snapPile(addPage: boolean) {
+    if (!pile || taking || !ready || !camera.current) return;
+    setTaking(true);
+    try {
+      const photo = await camera.current.takePictureAsync({ quality: 0.85 });
+      if (!photo) return;
+      const stored = keepPilePhoto(photo.uri, photo.width, photo.height);
+      if (pile.sheetType === 'omr') {
+        await addPileScript(db, pile.id, [stored], 'new');
+      } else if (addPage && openItem && openItem.pages < MAX_PAGES && (await addPilePage(db, openItem.id, stored))) {
+        setOpenItem({ id: openItem.id, pages: openItem.pages + 1 });
+      } else {
+        await closeOpen(db, pile.id);
+        const id = await addPileScript(db, pile.id, [stored], 'open');
+        setOpenItem({ id, pages: 1 });
+      }
+      setTaken((counts?.total ?? 0) + (addPage ? 0 : 1));
+      kick();
+    } catch (e) {
+      setNotice({ tone: 'warning', title: 'Something went wrong', text: friendlyError(e) });
+    } finally {
+      setTaking(false);
+    }
+  }
+
+  /** Several photos from the gallery, or the page scanner's pages: each photo is one script (the scanner's pages are one script). */
+  async function addToPile(photos: { uri: string; width?: number; height?: number }[], oneScript: boolean) {
+    if (!pile || photos.length === 0) return;
+    await closeOpen(db, pile.id);
+    setOpenItem(null);
+    if (oneScript) {
+      await addPileScript(db, pile.id, photos.slice(0, MAX_PAGES).map((p) => keepPilePhoto(p.uri, p.width, p.height)), 'new');
+    } else {
+      for (const p of photos) await addPileScript(db, pile.id, [keepPilePhoto(p.uri, p.width, p.height)], 'new');
+    }
+    kick();
+    const n = oneScript ? 1 : photos.length;
+    setNotice({ tone: 'success', title: `${n} ${n === 1 ? 'script' : 'scripts'} added`, text: 'Skora is reading them. Go on with the next one.' });
+  }
+
+  async function leavePile() {
+    if (!pile) return;
+    try {
+      await closeOpen(db, pile.id);
+    } catch {
+      // Read when the app opens next.
+    }
+    setOpenItem(null);
+    kick();
+    if (backToPile) router.back();
+    else router.replace({ pathname: '/piles/[id]', params: { id: String(pile.id) } });
+  }
+
+  async function removeUnread() {
+    if (!unread) return;
+    await removePileScript(db, unread.itemId).catch(() => undefined);
+    setUnread(null);
+  }
 
   // Coming back from the result screen: show what was just saved or kept.
   useFocusEffect(
@@ -203,7 +336,9 @@ function Scanner({ exam }: { exam: Exam }) {
   }
 
   const capture = () =>
-    run(mode === 'omr' ? 'Reading the sheet…' : 'Saving the page…', async () => {
+    pile
+      ? snapPile(false)
+      : run(mode === 'omr' ? 'Reading the sheet…' : 'Saving the page…', async () => {
       if (!ready || !camera.current) return;
       if (mode === 'handwritten' && pages.length >= MAX_PAGES) {
         setNotice({ tone: 'warning', title: `${MAX_PAGES} pages at most`, text: 'Tap Read script, or remove a page first.' });
@@ -217,6 +352,13 @@ function Scanner({ exam }: { exam: Exam }) {
 
   const fromGallery = () =>
     run(mode === 'omr' ? 'Reading the sheet…' : 'Adding the pages…', async () => {
+      if (pile) {
+        const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: 60, orderedSelection: true });
+        if (res.canceled) return;
+        setBusy('Adding the scripts…');
+        await addToPile(res.assets, false);
+        return;
+      }
       if (mode === 'omr') {
         const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
         if (res.canceled) return;
@@ -242,6 +384,10 @@ function Scanner({ exam }: { exam: Exam }) {
     run('Opening the page scanner…', async () => {
       const result = await CameraView.scanDocumentAsync();
       if (!result || result.pages.length === 0) return;
+      if (pile) {
+        await addToPile(result.pages.map((uri) => ({ uri })), true);
+        return;
+      }
       setBusy('Saving the pages…');
       const all = await addPages(result.pages);
       await readScript(all);
@@ -278,19 +424,39 @@ function Scanner({ exam }: { exam: Exam }) {
 
       <View style={[styles.topBar, { paddingTop: insets.top + space.sm }]}>
         <View style={styles.topRow}>
-          <RoundButton icon="close" label="Close" onPress={() => router.back()} />
+          <RoundButton icon="close" label="Close" onPress={() => (pile ? leavePile() : router.back())} />
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={styles.title} numberOfLines={1}>
               {exam.title}
             </Text>
-            <Text style={styles.subtitle}>{saved === 0 ? 'No scripts saved yet' : `${saved} ${saved === 1 ? 'script' : 'scripts'} saved`}</Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {pile
+                ? `Pile · ${pile.className} · ${pile.subject}`
+                : saved === 0
+                  ? 'No scripts saved yet'
+                  : `${saved} ${saved === 1 ? 'script' : 'scripts'} saved`}
+            </Text>
           </View>
           <RoundButton icon={torch ? 'flash' : 'flash-off'} label="Light" onPress={() => setTorch((t) => !t)} />
         </View>
-        <View style={styles.modes} accessibilityRole="tablist">
-          <ModeButton label="Skora sheet" selected={mode === 'omr'} onPress={() => switchMode('omr')} />
-          <ModeButton label="Any paper" selected={mode === 'handwritten'} onPress={() => switchMode('handwritten')} />
-        </View>
+        {pile ? (
+          <View style={styles.counts} accessibilityLiveRegion="polite">
+            <Count label="taken" value={counts?.total ?? 0} />
+            <Count label="saved" value={counts?.saved ?? 0} />
+            <Count label="to check" value={counts?.check ?? 0} tone={counts?.check ? 'warning' : undefined} />
+            {counts && counts.reading + counts.gemini > 0 ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <ActivityIndicator size="small" color="#fff" />
+                <Text style={styles.countLabel}>{`reading ${counts.reading + counts.gemini}`}</Text>
+              </View>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.modes} accessibilityRole="tablist">
+            <ModeButton label="Skora sheet" selected={mode === 'omr'} onPress={() => switchMode('omr')} />
+            <ModeButton label="Any paper" selected={mode === 'handwritten'} onPress={() => switchMode('handwritten')} />
+          </View>
+        )}
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space.lg }]}>
@@ -301,7 +467,44 @@ function Scanner({ exam }: { exam: Exam }) {
           </View>
         ) : null}
 
-        {mode === 'handwritten' && pages.length > 0 ? (
+        {pile && unread ? (
+          <View style={[styles.card, { backgroundColor: colors.warningSoft }]}>
+            <Text style={{ color: colors.warning, fontWeight: '700' }}>{`Script ${unread.number} could not be read`}</Text>
+            <Text style={{ color: colors.text, marginTop: 2 }}>{unread.text}</Text>
+            <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
+              <Button small icon="refresh" title="Remove it, I'll photograph it again" onPress={removeUnread} />
+              <Button small variant="ghost" title="Later" onPress={() => setUnread(null)} />
+            </View>
+          </View>
+        ) : null}
+
+        {pile && !notice && !unread ? (
+          <View style={[styles.card, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>
+            {pile.sheetType === 'omr' ? (
+              <Text style={{ color: colors.text }}>
+                Photograph one sheet after another, with all four black squares showing. Skora reads and saves them while you go on: no need to wait.
+              </Text>
+            ) : openItem ? (
+              <>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>{`This script: ${openItem.pages} ${openItem.pages === 1 ? 'page' : 'pages'}`}</Text>
+                <Text style={{ color: colors.text, marginTop: 2 }}>
+                  {openItem.pages < MAX_PAGES
+                    ? 'More pages of the same script? Tap Add a page. Otherwise photograph the next script with the big button.'
+                    : 'That is the most pages for one script. Photograph the next script.'}
+                </Text>
+                {openItem.pages < MAX_PAGES ? (
+                  <Button small icon="add" title="Add a page to this script" onPress={() => snapPile(true)} disabled={taking} style={{ marginTop: space.sm, alignSelf: 'flex-start' }} />
+                ) : null}
+              </>
+            ) : (
+              <Text style={{ color: colors.text }}>
+                Photograph each student&apos;s answers flat and close. Skora reads them while you go on. A script can have up to {MAX_PAGES} pages.
+              </Text>
+            )}
+          </View>
+        ) : null}
+
+        {pile ? null : mode === 'handwritten' && pages.length > 0 ? (
           <View style={[styles.card, { backgroundColor: 'rgba(255,255,255,0.95)' }]}>
             <Text style={{ color: colors.text, fontWeight: '700' }}>
               {pages.length} {pages.length === 1 ? 'page' : 'pages'} of this script
@@ -350,13 +553,21 @@ function Scanner({ exam }: { exam: Exam }) {
           <RoundButton icon="images-outline" label="Choose a photo" onPress={fromGallery} />
           <Pressable
             onPress={capture}
-            disabled={busy !== null || !ready}
-            accessibilityLabel={mode === 'omr' ? 'Take photo' : `Photograph page ${pages.length + 1}`}
-            style={({ pressed }) => [styles.shutter, (pressed || busy !== null) && { opacity: 0.6 }]}
+            disabled={busy !== null || !ready || taking}
+            accessibilityLabel={pile ? (mode === 'omr' ? 'Photograph the next sheet' : 'Photograph the next script') : mode === 'omr' ? 'Take photo' : `Photograph page ${pages.length + 1}`}
+            style={({ pressed }) => [styles.shutter, (pressed || busy !== null || taking) && { opacity: 0.6 }]}
           >
             <View style={styles.shutterInner} />
+            {taken !== null ? (
+              <View style={styles.taken} pointerEvents="none">
+                <Ionicons name="checkmark" size={16} color="#fff" />
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>{taken}</Text>
+              </View>
+            ) : null}
           </Pressable>
-          {canUseScanner && pages.length === 0 ? (
+          {pile ? (
+            <RoundButton icon="checkmark-done" label="Done" onPress={leavePile} />
+          ) : canUseScanner && pages.length === 0 ? (
             <RoundButton icon="document-outline" label="Use the page scanner" onPress={pageScanner} />
           ) : (
             <RoundButton icon="checkmark-done" label="Done" onPress={() => router.back()} />
@@ -414,6 +625,15 @@ function ModeButton({ label, selected, onPress }: { label: string; selected: boo
   );
 }
 
+function Count({ label, value, tone }: { label: string; value: number; tone?: 'warning' }) {
+  return (
+    <Text style={styles.countLabel}>
+      <Text style={[styles.countValue, tone === 'warning' && { color: '#FFC46B' }]}>{value}</Text>
+      {` ${label}`}
+    </Text>
+  );
+}
+
 function RoundButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityLabel={label} hitSlop={8} style={({ pressed }) => [styles.round, pressed && { opacity: 0.6 }]}>
@@ -463,5 +683,20 @@ const styles = StyleSheet.create({
   round: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   shutter: { width: 78, height: 78, borderRadius: 39, borderWidth: 4, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   shutterInner: { width: 62, height: 62, borderRadius: 31, backgroundColor: '#fff' },
+  counts: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: space.lg, paddingVertical: 4 },
+  countLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 14 },
+  countValue: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  taken: {
+    position: 'absolute',
+    top: -10,
+    right: -14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.success,
+  },
   busy: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' },
 });

@@ -4,6 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import * as XLSX from 'xlsx';
 import { exportData, formatScore, passes } from './db/scores';
 import type { Chosen } from './db/scripts';
+import { questionRows } from './questionReport';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -15,11 +16,12 @@ function cell(c: Chosen | undefined): string {
 /**
  * Makes a spreadsheet of an exam's scores and opens the share sheet (WhatsApp, email, Drive...).
  * Sheet "Scores": one row per student, highest first. Sheet "Answers": each student's answers,
- * under the key (blank = no answer, * = more than one).
+ * under the key (blank = no answer, * = more than one). Sheet "Questions": what the class chose
+ * for each question, and which to teach again.
  */
 export async function shareScores(
   db: SQLiteDatabase,
-  exam: { id: number; title: string; questionCount: number },
+  exam: { id: number; title: string; questionCount: number; optionCount: number },
   classId: number | null,
   className: string | null,
   passMark: number,
@@ -54,12 +56,15 @@ export async function shareScores(
   ];
 
   const book = XLSX.utils.book_new();
+  const questionsSheet = XLSX.utils.aoa_to_sheet(questionRows(exam, key, scripts));
   const scoresSheet = XLSX.utils.aoa_to_sheet(scores);
   scoresSheet['!cols'] = [{ wch: 9 }, { wch: 28 }, { wch: 10 }, { wch: 7 }, { wch: 7 }, { wch: 8 }, { wch: 12 }, { wch: 14 }, { wch: 11 }];
   XLSX.utils.book_append_sheet(book, scoresSheet, 'Scores');
   const answersSheet = XLSX.utils.aoa_to_sheet(answers);
   answersSheet['!cols'] = [{ wch: 28 }, { wch: 10 }, { wch: 7 }, ...qs.map(() => ({ wch: 4 }))];
   XLSX.utils.book_append_sheet(book, answersSheet, 'Answers');
+  questionsSheet['!cols'] = [{ wch: 9 }, { wch: 7 }, { wch: 7 }, { wch: 9 }, { wch: 9 }, ...Array.from({ length: exam.optionCount + 2 }, () => ({ wch: 7 })), { wch: 14 }, { wch: 60 }];
+  XLSX.utils.book_append_sheet(book, questionsSheet, 'Questions');
   // Base64 is the form SheetJS documents for React Native.
   const base64 = XLSX.write(book, { type: 'base64', bookType: 'xlsx' }) as string;
 

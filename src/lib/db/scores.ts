@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { cleanName } from './index';
+import type { CountRow } from '../questionReport';
 import type { Chosen } from './scripts';
 
 /** Separates class names in one SQL column (a class name never contains it). */
@@ -237,6 +238,34 @@ export async function missedQuestions(db: SQLiteDatabase, examId: number, classI
     const top = choices.find((c) => c.q === r.q);
     return { ...r, commonWrong: top ? { chosen: top.chosen, count: top.n } : null };
   });
+}
+
+/** What the class chose for every question, and the key, for the question-by-question report. */
+export async function questionReportData(
+  db: SQLiteDatabase,
+  examId: number,
+  classId: number | null = null,
+): Promise<{ key: { q: number; option: string }[]; rows: CountRow[]; scripts: number }> {
+  const key = await db.getAllAsync<{ q: number; option: string }>(
+    'SELECT question_no AS q, correct_option AS option FROM answer_keys WHERE exam_id = ? ORDER BY question_no',
+    examId,
+  );
+  const rows = await db.getAllAsync<CountRow>(
+    `SELECT a.question_no AS q, a.chosen, count(*) AS n
+       FROM saved_answers a JOIN saved_scripts s ON s.id = a.script_id
+      WHERE s.exam_id = ? AND (? IS NULL OR s.class_id = ?)
+      GROUP BY a.question_no, a.chosen`,
+    examId,
+    classId,
+    classId,
+  );
+  const scripts = await db.getFirstAsync<{ n: number }>(
+    'SELECT count(*) AS n FROM saved_scripts WHERE exam_id = ? AND (? IS NULL OR class_id = ?)',
+    examId,
+    classId,
+    classId,
+  );
+  return { key, rows, scripts: scripts?.n ?? 0 };
 }
 
 // ---------------------------------------------------------------------

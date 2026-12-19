@@ -9,7 +9,9 @@ import { PassBadge, ScoreRing } from '../../../components/scores';
 import { colors, radius, space } from '../../../components/theme';
 import { Banner, Button, Card, Chip, EmptyState, ErrorView, Field, Input, LoadingView, Screen, SectionTitle, confirm } from '../../../components/ui';
 import { getExam, getKey, type Exam, type KeyRow } from '../../../lib/db/exams';
+import { getPile, markPileSaved, nextToCheck, removePileScript } from '../../../lib/db/piles';
 import { addToQueue, removeFromQueue } from '../../../lib/db/queue';
+import { pendingFromPile, pilesChanged } from '../../../lib/batch/reader';
 import { AlreadySaved, knownNames, recentSubjects, saveScript, suggestNames, type Chosen } from '../../../lib/db/scripts';
 import { boxFields, type ReadFields } from '../../../lib/handwriting/parse';
 import { matchNames, matchOption, sureMatch, type NameMatch } from '../../../lib/nameMatch';
@@ -26,6 +28,7 @@ import {
   releasePending,
   rememberSaveDefaults,
   setLastSaved,
+  setPending,
   type GeminiOutcome,
   type PendingScript,
 } from '../../../lib/scan/pending';
@@ -61,7 +64,8 @@ export default function ResultScreen() {
 function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: KeyRow[]; subjects: string[]; pending: PendingScript }) {
   const db = useSQLiteContext();
   const { width } = useWindowDimensions();
-  const defaults = getSaveDefaults(exam.id);
+  // A pile's scripts all share its class, subject and date.
+  const defaults = pending.pile ?? getSaveDefaults(exam.id);
   const [entries, setEntries] = useState<Entry[]>(() =>
     Array.from({ length: exam.questionCount }, (_, i) => ({
       ...(pending.answers[i] ?? { chosen: null, unsure: true, source: 'mlkit' }),
@@ -76,7 +80,7 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
   const [editing, setEditing] = useState<number | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [showPage, setShowPage] = useState<number | null>(null);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(pending.pile?.studentName ?? '');
   const [subject, setSubject] = useState(defaults.subject);
   const [writtenOn, setWrittenOn] = useState<string | null>(defaults.writtenOn ?? today());
   const [classId, setClassId] = useState(
@@ -111,7 +115,8 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
       const known = await knownNames(db, exam.id);
       if (!active) return;
       const examClassIds = new Set(exam.classes.map((c) => c.id));
-      const matches = fields.name ? matchNames(fields.name, known.filter((k) => examClassIds.has(k.classId))) : [];
+      const inScope = known.filter((k) => (pending.pile ? k.classId === pending.pile.classId : examClassIds.has(k.classId)));
+      const matches = fields.name ? matchNames(fields.name, inScope) : [];
       const sure = sureMatch(matches);
       const fill = !!sure && !typedName.current;
       if (fill) {
@@ -221,6 +226,11 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
         answers: entries.map((e, i) => ({ q: i + 1, chosen: e.chosen ?? 'blank', source: e.fixed ? 'teacher' : e.source })),
         replace,
       });
+      if (pending.pile) {
+        await markPileSaved(db, pending.pile.itemId, { scriptId: result.id, studentName: name, score: result.score, maxScore: result.maxScore });
+        await nextOfPile();
+        return;
+      }
       rememberSaveDefaults(exam.id, { classId, subject: subject.trim(), writtenOn });
       if (pending.queueId === undefined) setLastSaved({ examId: exam.id, name: name.trim(), score: result.score, maxScore: result.maxScore });
       await finish();
@@ -237,6 +247,21 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
     }
   }
 
+  /** A pile script is done: open the pile's next script to check, or go back to the pile. */
+  async function nextOfPile() {
+    const link = pending.pile!;
+    pilesChanged();
+    const pile = await getPile(db, link.pileId);
+    const next = pile ? await nextToCheck(db, link.pileId, link.itemId) : null;
+    releasePending();
+    if (pile && next) {
+      setPending(pendingFromPile(next, pile));
+      router.replace({ pathname: '/exams/[id]/result', params: { id: String(exam.id), item: String(next.id) } });
+    } else {
+      router.back();
+    }
+  }
+
   /** Done with this script: delete its photos, and take it off the waiting list if it was there. */
   async function finish() {
     if (pending.queueId !== undefined) await removeFromQueue(db, pending.queueId);
@@ -245,6 +270,17 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
   }
 
   async function discard() {
+    if (pending.pile) {
+      const ok = await confirm('Discard this script?', `Nothing is saved, the ${pending.pages.length > 1 ? 'photos are' : 'photo is'} deleted and it leaves the pile.`, 'Discard');
+      if (!ok) return;
+      try {
+        await removePileScript(db, pending.pile.itemId);
+        await nextOfPile();
+      } catch (e) {
+        setMessage(friendlyError(e));
+      }
+      return;
+    }
     const fromList = pending.queueId !== undefined;
     const ok = await confirm(
       'Discard this script?',
@@ -274,11 +310,11 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
   }
 
   const cropWidth = Math.min(width - space.lg * 2 - space.md * 2 - 2, 420);
-  const canKeep = handwritten && pending.queueId === undefined && (gemini?.state === 'later' || gemini?.state === 'asking');
+  const canKeep = handwritten && pending.queueId === undefined && !pending.pile && (gemini?.state === 'later' || gemini?.state === 'asking');
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: pending.queueId !== undefined ? 'Waiting script' : 'Result' }} />
+      <Stack.Screen options={{ title: pending.pile ? 'Check and save' : pending.queueId !== undefined ? 'Waiting script' : 'Result' }} />
 
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg }}>
         {maxScore > 0 ? <ScoreRing percent={percent} size={84} /> : null}
@@ -497,7 +533,7 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
           </Field>
         ) : null}
         <Button
-          title={pending.queueId === undefined ? 'Save and scan the next one' : 'Save'}
+          title={pending.pile ? 'Save and check the next one' : pending.queueId === undefined ? 'Save and scan the next one' : 'Save'}
           icon="checkmark"
           onPress={() => save()}
           loading={busy}
@@ -511,7 +547,7 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
       </Card>
 
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
-        {pending.queueId === undefined ? (
+        {pending.queueId === undefined && !pending.pile ? (
           <Button
             variant="secondary"
             icon="camera-outline"

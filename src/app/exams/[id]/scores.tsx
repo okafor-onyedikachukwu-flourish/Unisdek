@@ -136,17 +136,28 @@ export default function ExamScores() {
             <SpreadChart spread={stats.spread} passMark={passMark} />
           </Card>
 
-          {missed.length > 0 ? (
-            <>
-              <SectionTitle>Questions most got wrong</SectionTitle>
-              <Card style={{ gap: space.md }}>
+          <SectionTitle>{missed.length > 0 ? 'Questions most got wrong' : 'Questions'}</SectionTitle>
+          <Card style={{ gap: space.md }}>
+            {missed.length > 0 ? (
+              <>
                 <Text style={styles.muted}>Worth going over in class.</Text>
                 {missed.map((m) => (
                   <Missed key={m.q} m={m} />
                 ))}
-              </Card>
-            </>
-          ) : null}
+              </>
+            ) : (
+              <Text style={styles.body}>Everyone got every question right.</Text>
+            )}
+            <Button
+              small
+              variant="secondary"
+              icon="list-outline"
+              title="Every question, one by one"
+              onPress={() =>
+                router.push({ pathname: '/exams/[id]/questions', params: classId === null ? { id: String(id) } : { id: String(id), classId: String(classId) } })
+              }
+            />
+          </Card>
 
           <SectionTitle
             right={

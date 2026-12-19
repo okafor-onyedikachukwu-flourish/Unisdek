@@ -33,7 +33,23 @@ export type PendingScript = {
   fields?: ReadFields;
   /** Skora sheets: the name, class and subject boxes cut out, for the result screen to read. */
   fieldsImage?: { uri: string; rows: { key: keyof ReadFields; top: number; bottom: number }[] };
+  /** Set when the script came from a pile (batch scanning), which then owns the photos. */
+  pile?: PileLink;
 };
+
+/** A script of a pile on the result screen: the pile's class, subject and date fill the form. */
+export type PileLink = {
+  pileId: number;
+  itemId: number;
+  classId: number;
+  subject: string;
+  writtenOn: string;
+  /** The student Skora matched, if any. */
+  studentName: string | null;
+};
+
+/** The waiting list or a pile keeps these photos until the script is saved or discarded. */
+const ownedElsewhere = (p: PendingScript) => p.queueId !== undefined || p.pile !== undefined;
 
 let pending: PendingScript | null = null;
 
@@ -44,7 +60,7 @@ export function scansDir(): Directory {
 }
 
 export function setPending(p: PendingScript) {
-  if (pending && pending.queueId === undefined) {
+  if (pending && !ownedElsewhere(pending)) {
     const keep = new Set(p.pages.map((x) => x.uri));
     for (const page of pending.pages) if (!keep.has(page.uri)) deletePhoto(page.uri);
   }
@@ -55,9 +71,9 @@ export function getPending(examId: number): PendingScript | null {
   return pending && pending.examId === examId ? pending : null;
 }
 
-/** Forgets the scan and deletes its photos (unless the waiting list owns them). */
+/** Forgets the scan and deletes its photos (unless the waiting list or a pile owns them). */
 export function clearPending() {
-  if (pending && pending.queueId === undefined) for (const page of pending.pages) deletePhoto(page.uri);
+  if (pending && !ownedElsewhere(pending)) for (const page of pending.pages) deletePhoto(page.uri);
   pending = null;
 }
 
@@ -115,9 +131,12 @@ export function takeLastSaved(examId: number) {
   return s;
 }
 
+/** Pile photos are named "pile-…": the pile reader tidies them up itself (tidyPilePhotos). */
+export const PILE_PREFIX = 'pile-';
+
 /**
  * Deletes scan photos left behind (the app closed, or the teacher went back without Save or
- * Discard). Photos of the script on screen and of scripts in the waiting list are kept.
+ * Discard). Photos of the script on screen, of scripts in the waiting list and of piles are kept.
  */
 export function tidyScanPhotos(keepNames: Iterable<string> = [], keepUris: Iterable<string> = []) {
   try {
@@ -127,7 +146,24 @@ export function tidyScanPhotos(keepNames: Iterable<string> = [], keepUris: Itera
     const uris = new Set(keepUris);
     for (const page of pending?.pages ?? []) uris.add(page.uri);
     for (const item of dir.list()) {
-      if (item instanceof File && !names.has(item.name) && !uris.has(item.uri)) item.delete();
+      if (item instanceof File && !item.name.startsWith(PILE_PREFIX) && !names.has(item.name) && !uris.has(item.uri)) item.delete();
+    }
+  } catch {
+    // Not important enough to bother the teacher.
+  }
+}
+
+/**
+ * Deletes pile photos no pile needs (a pile's exam was deleted, or the app closed while a photo
+ * was being written). Run only while no pile photo is being written: when the app starts.
+ */
+export function tidyPilePhotos(keepNames: Iterable<string>) {
+  try {
+    const dir = new Directory(Paths.document, 'scans');
+    if (!dir.exists) return;
+    const names = new Set(keepNames);
+    for (const item of dir.list()) {
+      if (item instanceof File && item.name.startsWith(PILE_PREFIX) && !names.has(item.name)) item.delete();
     }
   } catch {
     // Not important enough to bother the teacher.

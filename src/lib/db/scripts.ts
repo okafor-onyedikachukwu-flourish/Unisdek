@@ -28,7 +28,7 @@ export class AlreadySaved extends Error {
 }
 
 /** Saves a script. The database marks every answer against the key and works out the score. */
-export async function saveScript(db: SQLiteDatabase, s: NewScript): Promise<{ score: number; maxScore: number }> {
+export async function saveScript(db: SQLiteDatabase, s: NewScript): Promise<{ id: number; score: number; maxScore: number }> {
   const studentName = cleanName(s.studentName);
   const subject = cleanName(s.subject);
   if (studentName.length < 2) throw new Error("Type the student's name.");
@@ -65,7 +65,7 @@ export async function saveScript(db: SQLiteDatabase, s: NewScript): Promise<{ sc
     }
   });
   const saved = await db.getFirstAsync<{ score: number; max_score: number }>('SELECT score, max_score FROM saved_scripts WHERE id = ?', id);
-  return { score: saved?.score ?? 0, maxScore: saved?.max_score ?? 0 };
+  return { id, score: saved?.score ?? 0, maxScore: saved?.max_score ?? 0 };
 }
 
 /** Names to suggest as the teacher types: the class list and names saved before in that class. */

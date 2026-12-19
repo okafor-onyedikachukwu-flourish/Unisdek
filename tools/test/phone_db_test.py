@@ -5,17 +5,18 @@ from pathlib import Path
 SCHEMA_TS = Path(__file__).resolve().parents[2] / "src/lib/db/schema.ts"
 src = SCHEMA_TS.read_text()
 part = lambda name: re.search(name + r" = `(.*?)`;", src, re.S).group(1)
-BASE, EXAMS = part("const BASE"), part("const EXAMS")
-SCHEMA = BASE + EXAMS + "\nPRAGMA user_version = 2;\n"
+BASE, EXAMS, BATCHES = part("const BASE"), part("const EXAMS"), part("const BATCHES")
+SCHEMA = BASE + EXAMS + BATCHES + "\nPRAGMA user_version = 3;\n"
 MIGRATE_1_TO_2 = re.search(r"MIGRATE_1_TO_2 = `(.*?)` \+ EXAMS", src, re.S).group(1) + EXAMS + "\nPRAGMA user_version = 2;\n"
-assert "SCHEMA = BASE + EXAMS" in src and "` + EXAMS + `" in src
+MIGRATE_2_TO_3 = BATCHES + "\nPRAGMA user_version = 3;\n"
+assert "SCHEMA = BASE + EXAMS + BATCHES" in src and "` + EXAMS + `" in src and "MIGRATE_2_TO_3 = BATCHES" in src
 sql = SCHEMA
 print("sqlite", sqlite3.sqlite_version)
 db = sqlite3.connect(":memory:")
 db.execute("PRAGMA foreign_keys = ON")
 db.executescript(sql)
 q = lambda s, *a: db.execute(s, a).fetchall()
-assert q("PRAGMA user_version")[0][0] == 2
+assert q("PRAGMA user_version")[0][0] == 3
 print("settings:", q("select key, length(value) from settings"))
 
 def expect_fail(sql, *a, contains=""):
@@ -128,6 +129,15 @@ old.executemany("insert into saved_answers(script_id, question_no, chosen, sourc
 assert old.execute("select score, max_score from saved_scripts").fetchone() == (2.0, 3.0)
 assert old.execute("PRAGMA foreign_key_check").fetchall() == [] and old.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
 print("upgrade from version 1: ok")
+# Then version 2 -> 3 (piles): everything saved stays, the pile tables appear.
+old.executescript("BEGIN;" + MIGRATE_2_TO_3 + "COMMIT;")
+assert old.execute("PRAGMA user_version").fetchone()[0] == 3
+assert old.execute("select score, max_score from saved_scripts").fetchone() == (2.0, 3.0)
+assert {"batches", "batch_scripts"} <= {r[0] for r in old.execute("select name from sqlite_master where type='table'")}
+fresh = sqlite3.connect(":memory:"); fresh.executescript(SCHEMA)
+shape = lambda c: sorted(r for r in c.execute("select type, name, tbl_name, sql from sqlite_master where name not like 'sqlite_%'"))
+assert shape(old) == shape(fresh), "an upgraded phone has exactly the tables of a new phone"
+print("upgrade from version 2 to 3: ok")
 
 # The answer-key upsert used by saveKeyChanges in src/lib/db/exams.ts.
 UPSERT = """INSERT INTO answer_keys (exam_id, question_no, correct_option, marks) VALUES (?, ?, ?, ?)
@@ -207,4 +217,123 @@ assert ('handwritten', 1, 4, 1) in rows, rows
 names = k.execute(names_sql, (90,)).fetchall()
 assert sorted(names) == [('Obi Ada', 90)], names
 print("reading accuracy and known names: ok")
+
+# ---------------------------------------------------------------------
+# Piles (src/lib/db/piles.ts): every statement run against the schema.
+# ---------------------------------------------------------------------
+import json
+psrc = open("src/lib/db/piles.ts").read()
+consts = {n: re.search(n + r" = `(.*?)`;", psrc, re.S).group(1) for n in ("PILE_SELECT", "SCRIPT_SELECT")}
+def ts_sql(fn, nth=0):
+    """The nth SQL string (quoted or template) inside function fn of piles.ts, with ${...} constants filled in."""
+    body = re.search(r"function " + fn + r"\b.*?\n}\n", psrc, re.S).group(0)
+    found = re.findall(r"`((?:[^`\\]|\\.)*)`|'((?:SELECT|INSERT|UPDATE|DELETE)[^']*)'", body)
+    text = [a or b for a, b in found][nth]
+    for n, v in consts.items(): text = text.replace("${" + n + "}", v)
+    assert "${" not in text, text
+    return text
+p = sqlite3.connect(":memory:"); p.execute("PRAGMA foreign_keys = ON"); p.executescript(SCHEMA)
+p.execute("insert into classes(id, name) values (1, 'SS2A'), (2, 'SS2B')")
+p.execute("insert into class_names(class_id, full_name) values (1, 'Ada Obi')")
+p.execute("insert into exams(id, title, question_count, option_count) values (1, 'Maths test', 3, 4)")
+p.execute("insert into exam_classes values (1, 1)")
+p.executemany("insert into answer_keys values (1,?,?,1)", [(1, 'A'), (2, 'B'), (3, 'C')])
+ins_pile = ts_sql("createPile")
+pile = p.execute(ins_pile, (1, 1, "Mathematics", "2026-12-19", "omr", 1)).lastrowid
+try:
+    p.execute(ins_pile, (1, 2, "Mathematics", "2026-12-19", "omr", 1)); raise AssertionError("class not in the exam")
+except sqlite3.IntegrityError: pass
+try:
+    p.execute(ins_pile, (1, 1, "Maths", "19/12/2026", "omr", 1)); raise AssertionError("bad date")
+except sqlite3.IntegrityError: pass
+got = p.execute(ts_sql("getPile"), (pile,)).fetchone()
+assert got[1:4] == (1, "Maths test", 3) and got[6] == "SS2A" and got[10] == 1, got
+assert len(p.execute(ts_sql("listPiles"), (None, None)).fetchall()) == 1 and len(p.execute(ts_sql("listPiles"), (2, 2)).fetchall()) == 0
+photo = lambda n: json.dumps([{"name": f"pile-{n}.jpg", "width": 1500, "height": 2000}])
+add = ts_sql("addPileScript")
+s1 = p.execute(add, (pile, "new", photo(1))).lastrowid
+s2 = p.execute(add, (pile, "open", photo(2))).lastrowid
+# Adding pages to the open script only.
+page = json.dumps({"name": "pile-2b.jpg", "width": 1500, "height": 2000})
+assert p.execute(ts_sql("addPilePage"), (page, s2)).rowcount == 1
+assert p.execute(ts_sql("addPilePage"), (page, s1)).rowcount == 0, "a closed script gets no pages"
+assert [x["name"] for x in json.loads(p.execute("select photos from batch_scripts where id=?", (s2,)).fetchone()[0])] == ["pile-2.jpg", "pile-2b.jpg"]
+counts = p.execute(ts_sql("pileCounts"), (pile,)).fetchone()
+assert counts == (2, 2, 0, 0, 0), counts
+# Claiming: oldest first, open scripts wait until closed.
+next_sql, claim_sql = ts_sql("claimNext", 0), ts_sql("claimNext", 1)
+row = p.execute(next_sql, ("new",)).fetchone(); assert row[0] == s1 and row[2] == 1, row
+assert p.execute(claim_sql, ("reading", s1, "new")).rowcount == 1
+assert p.execute(claim_sql, ("reading", s1, "new")).rowcount == 0, "claimed once"
+assert p.execute(next_sql, ("new",)).fetchone() is None, "the open script is not read yet"
+p.execute(ts_sql("closeOpen"), (pile,))
+assert p.execute(next_sql, ("new",)).fetchone()[0] == s2
+# The app closed while reading: back to the start. An open script from before the start is read as it is.
+s3 = p.execute(add, (pile, "open", photo(3))).lastrowid
+p.execute("update batch_scripts set status='asking' where id=?", (s2,))
+p.execute(ts_sql("resumeInterrupted", 0), ("9999-01-01T00:00:00.000Z",))
+p.execute(ts_sql("resumeInterrupted", 1))
+assert [r[0] for r in p.execute("select status from batch_scripts order by id")] == ["new", "gemini", "new"]
+p.execute("update batch_scripts set status='open' where id=?", (s3,))
+p.execute(ts_sql("resumeInterrupted", 0), ("2000-01-01T00:00:00.000Z",))
+assert p.execute("select status from batch_scripts where id=?", (s3,)).fetchone()[0] == "open", "an open script of this run stays open"
+# Storing what was read, and the next script to check.
+store = ts_sql("storeRead")
+answers = json.dumps([{"chosen": "A", "unsure": False, "source": "omr"}])
+p.execute(store, ("check", photo(1), answers, None, "phone", None, "Ada Ob", "Ada Obi", "1 answer to check.", s1))
+p.execute(store, ("check", photo(3), None, None, None, None, None, None, "Couldn't find the four black squares.", s3))
+nxt = p.execute(ts_sql("nextToCheck", 0), (pile, 0)).fetchone(); assert nxt[0] == s1, "scripts without answers are not opened"
+assert p.execute(ts_sql("nextToCheck", 0), (pile, s1)).fetchone() is None
+assert p.execute(ts_sql("nextToCheck", 1), (pile, s1)).fetchone() is None, "not the same script again"
+assert [r[0] for r in p.execute(ts_sql("unreadable"), (pile, 0))] == [s3]
+assert p.execute(ts_sql("unreadable"), (pile, s3)).fetchall() == [], "only scripts after the camera opened"
+# Gemini unavailable: every script waiting for it goes to the teacher.
+p.execute(ts_sql("geminiUnavailable"), ("Gemini could not help: No internet.",))
+assert p.execute("select status, gemini_state, note from batch_scripts where id=?", (s2,)).fetchone() == ("check", "later", "Gemini could not help: No internet.")
+assert p.execute(ts_sql("pileCounts"), (pile,)).fetchone() == (3, 0, 0, 3, 0)
+# Saving: the pile keeps a line pointing to the saved script.
+p.execute("insert into saved_scripts(id, exam_id, class_id, student_name, subject, written_on, sheet_type, read_by) values (50,1,1,'Ada Obi','Mathematics','2026-12-19','omr','phone')")
+p.executemany("insert into saved_answers(script_id, question_no, chosen, source) values (50,?,?,'omr')", [(1, 'A'), (2, 'B'), (3, 'D')])
+p.execute(ts_sql("markPileSaved", 1), (50, "Ada Obi", 2.0, 3.0, s1))
+row = p.execute("select status, photos, answers, script_id, student_name, score from batch_scripts where id=?", (s1,)).fetchone()
+assert row == ("saved", "[]", None, 50, "Ada Obi", 2.0), row
+assert [r[0] for r in p.execute(ts_sql("listPileScripts"), (pile,))] == [s1, s2, s3]
+assert [r[2] for r in p.execute(ts_sql("listPileScripts"), (pile,))] == [1, 2, 3], "numbers in the order photographed"
+assert sorted(json.loads(r[0])[0]["name"] for r in p.execute(ts_sql("pilePhotoNames"))) == ["pile-2.jpg", "pile-3.jpg"]
+assert p.execute(ts_sql("pileScriptExists"), (s3,)).fetchone() is not None
+p.execute(ts_sql("removePileScript", 1), (s3,))
+assert p.execute(ts_sql("pileScriptExists"), (s3,)).fetchone() is None
+assert p.execute(ts_sql("lastPileScriptId")).fetchone()[0] == s2
+# Deleting the saved script unlinks it; finishing the pile keeps saved scores.
+p.execute("delete from saved_scripts where id = 50")
+assert p.execute("select script_id from batch_scripts where id=?", (s1,)).fetchone()[0] is None
+p.execute("insert into saved_scripts(id, exam_id, class_id, student_name, subject, written_on, sheet_type, read_by) values (51,1,1,'Ada Obi','Mathematics','2026-12-19','omr','phone')")
+p.execute(ts_sql("finishPile", 1), (pile,))
+assert p.execute("select count(*) from batch_scripts").fetchone()[0] == 0 and p.execute("select count(*) from saved_scripts").fetchone()[0] == 1
+# Deleting the exam (or taking the class off it) removes its piles.
+pile2 = p.execute(ins_pile, (1, 1, "Mathematics", "2026-12-19", "handwritten", 0)).lastrowid
+p.execute(add, (pile2, "new", photo(9)))
+p.execute("delete from saved_scripts")
+p.execute("delete from exam_classes where exam_id = 1 and class_id = 1")
+assert p.execute("select count(*) from batches").fetchone()[0] == 0 and p.execute("select count(*) from batch_scripts").fetchone()[0] == 0
+assert p.execute("PRAGMA foreign_key_check").fetchall() == []
+print("piles: ok")
+
+# The question-by-question report's queries (questionReportData in src/lib/db/scores.ts).
+qsrc2 = open("src/lib/db/scores.ts").read()
+body = re.search(r"export async function questionReportData.*?\n}\n", qsrc2, re.S).group(0)
+key_sql, counts_sql, n_sql = re.findall(r"'(SELECT[^']*)'|`([^`]*)`", body)[0][0], re.findall(r"`([^`]*)`", body)[0], re.findall(r"'(SELECT count[^']*)'", body)[0]
+r = sqlite3.connect(":memory:"); r.execute("PRAGMA foreign_keys = ON"); r.executescript(SCHEMA)
+r.execute("insert into classes(id, name) values (1, 'SS1A'), (2, 'SS1B')")
+r.execute("insert into exams(id, title, question_count, option_count) values (1, 'Test', 2, 4)")
+r.executemany("insert into exam_classes values (1, ?)", [(1,), (2,)])
+r.executemany("insert into answer_keys values (1,?,?,1)", [(1, 'A'), (2, 'B')])
+for sid, cls, a1, a2 in [(1, 1, 'A', 'C'), (2, 1, 'B', 'C'), (3, 2, 'A', 'blank')]:
+    r.execute("insert into saved_scripts(id, exam_id, class_id, student_name, subject, written_on, sheet_type, read_by) values (?,1,?,?,'Maths','2026-12-19','omr','phone')", (sid, cls, f"Student {sid}"))
+    r.executemany("insert into saved_answers(script_id, question_no, chosen, source) values (?,?,?,'omr')", [(sid, 1, a1), (sid, 2, a2)])
+assert r.execute(key_sql, (1,)).fetchall() == [(1, 'A'), (2, 'B')]
+assert sorted(r.execute(counts_sql, (1, None, None)).fetchall()) == [(1, 'A', 2), (1, 'B', 1), (2, 'C', 2), (2, 'blank', 1)]
+assert sorted(r.execute(counts_sql, (1, 1, 1)).fetchall()) == [(1, 'A', 1), (1, 'B', 1), (2, 'C', 2)]
+assert r.execute(n_sql, (1, None, None)).fetchone()[0] == 3 and r.execute(n_sql, (1, 2, 2)).fetchone()[0] == 1
+print("question report queries: ok")
 print("ALL PHONE DB TESTS PASSED")

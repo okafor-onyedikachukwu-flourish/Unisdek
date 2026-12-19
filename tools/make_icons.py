@@ -51,6 +51,13 @@ def main():
     on(48, 0.9).convert("RGB").save("assets/favicon.png")
     # For the app itself (beside the name): the crest on white.
     on(256, 0.86).convert("RGB").save("assets/crest.png")
+    # The web version (PWA): browser and home-screen icons.
+    import os
+    os.makedirs("public/icons", exist_ok=True)
+    on(192, 0.86).convert("RGB").save("public/icons/icon-192.png")
+    on(512, 0.86).convert("RGB").save("public/icons/icon-512.png")
+    on(512, 0.62).convert("RGB").save("public/icons/maskable-512.png")  # inside the round safe zone
+    on(180, 0.86).convert("RGB").save("public/icons/apple-touch-icon.png")
 
 
 if __name__ == "__main__":

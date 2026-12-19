@@ -88,7 +88,7 @@ export default function QuestionReport() {
         {`${exam.title} · ${scripts} ${scripts === 1 ? 'script' : 'scripts'}${className ? ` from ${className}` : ''}`}
       </Text>
       <TileRow>
-        <StatTile label="Teach again" value={String(teach.length)} note={`Under ${TEACH_BELOW}% right`} />
+        <StatTile label="Teach again" value={String(teach.length)} note={`Under ${TEACH_BELOW}%`} />
         <StatTile label="Some need help" value={String(some)} note={`${TEACH_BELOW}–${GOOD_FROM - 1}% right`} />
         <StatTile tone="success" label="Most got it" value={String(good)} note={`${GOOD_FROM}% or more`} />
       </TileRow>

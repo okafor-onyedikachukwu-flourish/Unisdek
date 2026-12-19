@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Paths } from 'expo-file-system';
 import { colors, radius, space } from '../../../components/theme';
@@ -235,7 +235,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
   // 2000 pixels. Use the smallest picture size the camera offers that is still big enough.
   async function onCameraReady() {
     setReady(true);
-    if (pictureSize !== undefined) return;
+    if (pictureSize !== undefined || Platform.OS === 'web') return;
     try {
       const sizes = (await camera.current?.getAvailablePictureSizesAsync()) ?? [];
       setPictureSize(smallestEnough(sizes, 2000));
@@ -437,7 +437,11 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
                   : `${saved} ${saved === 1 ? 'script' : 'scripts'} saved`}
             </Text>
           </View>
-          <RoundButton icon={torch ? 'flash' : 'flash-off'} label="Light" onPress={() => setTorch((t) => !t)} />
+          {Platform.OS === 'web' ? (
+            <View style={{ width: 52 }} /> // browsers can't switch the phone's light on
+          ) : (
+            <RoundButton icon={torch ? 'flash' : 'flash-off'} label="Light" onPress={() => setTorch((t) => !t)} />
+          )}
         </View>
         {pile ? (
           <View style={styles.counts} accessibilityLiveRegion="polite">

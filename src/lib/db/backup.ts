@@ -1,6 +1,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { shareFile } from '../platform/share';
 import { backupDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { prepareDatabase } from './index';
 import { writeSettings } from './settings';
@@ -18,7 +18,6 @@ function stamp(d = new Date()) {
  * so the teacher can keep it in Google Drive, send it on WhatsApp, and so on.
  */
 export async function backUp(db: SQLiteDatabase): Promise<void> {
-  if (!(await Sharing.isAvailableAsync())) throw new Error("This phone can't share files.");
   const name = `unidesc-backup-${stamp()}.db`;
   const old = new File(Paths.cache, name);
   if (old.exists) old.delete();
@@ -32,10 +31,7 @@ export async function backUp(db: SQLiteDatabase): Promise<void> {
 
   const file = new File(Paths.cache, name);
   await writeSettings(db, { lastBackupAt: new Date().toISOString() });
-  await Sharing.shareAsync(file.uri, {
-    mimeType: 'application/octet-stream',
-    dialogTitle: 'Save your Unidesc backup',
-  });
+  await shareFile(file, { mimeType: 'application/octet-stream', dialogTitle: 'Save your Unidesc backup' });
 }
 
 export type RestoreCheck = { file: File; exams: number; scripts: number; classes: number };

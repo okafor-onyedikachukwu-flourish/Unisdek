@@ -2,7 +2,7 @@ import * as Application from 'expo-application';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Platform, Switch, Text, View } from 'react-native';
 import { colors, space } from '../../components/theme';
 import { UpdateBanner } from '../../components/UpdateBanner';
 import { Banner, Button, Card, Field, Group, Input, ListRow, LoadingView, Screen, SectionTitle, confirm } from '../../components/ui';
@@ -22,6 +22,8 @@ function lastBackupText(iso: string): string {
   return `Last backup: ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}, ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 }
 
+
+const WEB = Platform.OS === 'web';
 export default function SettingsTab() {
   const { settings } = useSettings();
   // Bumped after a restore, so the text boxes start again from the restored values.
@@ -147,7 +149,9 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Gemini for unclear handwriting</Text>
             <Text style={{ fontSize: 13, lineHeight: 18, color: colors.muted }}>
-              {"When the phone can't read handwriting clearly, Unidesc sends that photo to Google's Gemini. On the free tier, Google may use these photos to improve its products. Turn this off and you check unclear answers yourself."}
+              {WEB
+                ? "In the browser, Unidesc sends photos of handwritten scripts to Google's Gemini to read them (the Android app reads most handwriting on the phone). On the free tier, Google may use these photos to improve its products. Turn this off and you type handwritten answers yourself."
+                : "When the phone can't read handwriting clearly, Unidesc sends that photo to Google's Gemini. On the free tier, Google may use these photos to improve its products. Turn this off and you check unclear answers yourself."}
             </Text>
           </View>
           <Switch
@@ -165,12 +169,14 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
         <View style={{ marginBottom: space.sm }}>
           <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
             {"Unidesc's own reader: "}
-            {reader.data && modelInfo ? 'on' : 'not in this version yet'}
+            {WEB ? 'in the Android app' : reader.data && modelInfo ? 'on' : 'not in this version yet'}
           </Text>
           <Text style={{ fontSize: 13, color: colors.muted }}>
             {reader.data && modelInfo
               ? `Reads handwritten letters on the phone, checked against ML Kit. On ${modelInfo.testExamples} test characters it had never seen: letters ${(modelInfo.lettersAtoE * 100).toFixed(1)}% right, numbers ${(modelInfo.digits * 100).toFixed(1)}%. Trained ${modelInfo.trainedOn}.`
-              : 'Until it is trained and built into the app, ML Kit and Gemini read handwriting.'}
+              : WEB
+                ? 'The web version reads Unidesc sheets itself, and handwriting with Gemini.'
+                : 'Until it is trained and built into the app, ML Kit and Gemini read handwriting.'}
           </Text>
         </View>
         {accuracy.data && accuracy.data.length > 0 ? (
@@ -209,7 +215,9 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
           />
         </View>
         <Text style={{ fontSize: 12, lineHeight: 17, color: colors.faint, marginTop: space.sm }}>
-          A backup is one file with all your classes, exams and saved scores. Keep it in Google Drive or send it to yourself on WhatsApp.
+          {WEB
+            ? 'A backup is one file with all your classes, exams and saved scores. Your scores are kept in this browser only, so back up often. A backup from the Android app opens here too, and the other way round.'
+            : 'A backup is one file with all your classes, exams and saved scores. Keep it in Google Drive or send it to yourself on WhatsApp.'}
         </Text>
       </Card>
 

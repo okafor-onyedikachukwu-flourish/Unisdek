@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, StyleSheet, Switch, Text, View } from 'react-native';
 import { DateField } from '../../../components/DateField';
 import { colors, space } from '../../../components/theme';
 import { Banner, Button, Card, Chip, ErrorView, Field, Input, LoadingView, Screen, SectionTitle } from '../../../components/ui';
@@ -144,7 +144,16 @@ function Form({
           <Switch value={autoSave} onValueChange={setAutoSave} accessibilityLabel="Save clear scripts by themselves" />
         </View>
       </Card>
-      {autoSave && classId !== null && names === 0 ? (
+      {Platform.OS === 'web' ? (
+        <View style={{ marginTop: space.md }}>
+          <Banner
+            tone="info"
+            icon="information-circle-outline"
+            title="In the browser, you type each name"
+            text="The web version can't read the names written on scripts (the Android app can). Unidesc still reads and marks every script while you go on; at the end you type each name and save."
+          />
+        </View>
+      ) : autoSave && classId !== null && names === 0 ? (
         <View style={{ marginTop: space.md }}>
           <Banner
             tone="warning"

@@ -1,7 +1,6 @@
 import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Text } from 'react-native';
@@ -9,6 +8,8 @@ import { colors, space } from '../../../components/theme';
 import { Banner, Button, Card, ErrorView, Field, Input, LoadingView, Screen } from '../../../components/ui';
 import { getExam } from '../../../lib/db/exams';
 import { friendlyError } from '../../../lib/errors';
+import { canMakePdf, printHtml } from '../../../lib/platform/print';
+import { shareFile } from '../../../lib/platform/share';
 import { optionsLabel } from '../../../lib/exams';
 import { useSettings } from '../../../lib/settings';
 import { sheetsHtml, type SheetExam } from '../../../lib/sheet/render';
@@ -49,7 +50,7 @@ export default function AnswerSheets() {
     setBusy('print');
     setMessage(null);
     try {
-      await Print.printAsync({ html: sheetsHtml(sheet, copyCount), ...A4 });
+      await printHtml(sheetsHtml(sheet, copyCount), A4);
     } catch (err) {
       setMessage(friendlyError(err));
     } finally {
@@ -66,8 +67,7 @@ export default function AnswerSheets() {
       const target = new File(Paths.cache, name);
       if (target.exists) target.delete();
       await new File(uri).move(target);
-      if (!(await Sharing.isAvailableAsync())) throw new Error("This phone can't share files.");
-      await Sharing.shareAsync(target.uri, { mimeType: 'application/pdf', dialogTitle: 'Share answer sheets', UTI: 'com.adobe.pdf' });
+      await shareFile(target, { mimeType: 'application/pdf', dialogTitle: 'Share answer sheets', UTI: 'com.adobe.pdf' });
     } catch (err) {
       setMessage(friendlyError(err));
     } finally {
@@ -104,15 +104,21 @@ export default function AnswerSheets() {
       ) : null}
 
       <Button title="Print" icon="print-outline" onPress={print} loading={busy === 'print'} disabled={busy !== null} />
-      <Button
-        variant="secondary"
-        icon="share-social-outline"
-        title="Share PDF (e.g. to a print shop)"
-        onPress={share}
-        loading={busy === 'share'}
-        disabled={busy !== null}
-        style={{ marginTop: space.sm }}
-      />
+      {canMakePdf ? (
+        <Button
+          variant="secondary"
+          icon="share-social-outline"
+          title="Share PDF (e.g. to a print shop)"
+          onPress={share}
+          loading={busy === 'share'}
+          disabled={busy !== null}
+          style={{ marginTop: space.sm }}
+        />
+      ) : (
+        <Text style={{ fontSize: 13, color: colors.muted, marginTop: space.sm }}>
+          For a PDF to send to a print shop, tap Print and choose Save as PDF.
+        </Text>
+      )}
     </Screen>
   );
 }

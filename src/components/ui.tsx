@@ -342,6 +342,8 @@ export function ErrorView({ message, onRetry }: { message: string; onRetry: () =
 
 /** Asks before something that can't be undone. Resolves true if confirmed. */
 export function confirm(title: string, message: string, confirmText = 'Delete'): Promise<boolean> {
+  // In the browser (the web version) React Native's Alert does nothing: use the browser's own.
+  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
   return new Promise((resolve) => {
     Alert.alert(
       title,

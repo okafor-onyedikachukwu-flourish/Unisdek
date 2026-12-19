@@ -1,16 +1,25 @@
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { colors } from '../components/theme';
 import { ErrorView, LoadingView } from '../components/ui';
 import { kickPiles } from '../lib/batch/reader';
 import { DB_NAME, prepareDatabase } from '../lib/db';
+import { initPlatform } from '../lib/platform/init';
 import { friendlyError } from '../lib/errors';
 import { SettingsProvider, useSettings } from '../lib/settings';
 
 export default function RootLayout() {
+  // The web version first loads the photos it keeps in the browser.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    initPlatform()
+      .catch(() => undefined)
+      .finally(() => setReady(true));
+  }, []);
+  if (!ready) return <LoadingView />;
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />

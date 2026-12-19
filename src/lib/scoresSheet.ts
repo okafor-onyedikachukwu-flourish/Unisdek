@@ -1,9 +1,9 @@
 import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import * as XLSX from 'xlsx';
 import { exportData, formatScore, passes } from './db/scores';
 import type { Chosen } from './db/scripts';
+import { shareFile } from './platform/share';
 import { questionRows } from './questionReport';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -26,7 +26,6 @@ export async function shareScores(
   className: string | null,
   passMark: number,
 ): Promise<void> {
-  if (!(await Sharing.isAvailableAsync())) throw new Error("This phone can't share files.");
   const { key, scripts } = await exportData(db, exam.id, classId);
   if (scripts.length === 0) throw new Error('No scores are saved yet.');
 
@@ -72,5 +71,5 @@ export async function shareScores(
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   await file.write(base64, { encoding: 'base64' });
-  await Sharing.shareAsync(file.uri, { mimeType: XLSX_TYPE, dialogTitle: 'Share the scores', UTI: 'org.openxmlformats.spreadsheetml.sheet' });
+  await shareFile(file, { mimeType: XLSX_TYPE, dialogTitle: 'Share the scores', UTI: 'org.openxmlformats.spreadsheetml.sheet' });
 }

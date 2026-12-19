@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { cleanName } from './index';
+import { cleanName, transaction } from './index';
 
 export type Chosen = 'A' | 'B' | 'C' | 'D' | 'E' | 'blank' | 'several';
 export type AnswerSource = 'omr' | 'mlkit' | 'gemini' | 'teacher';
@@ -36,7 +36,7 @@ export async function saveScript(db: SQLiteDatabase, s: NewScript): Promise<{ id
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s.writtenOn)) throw new Error('Choose the date.');
 
   let id = 0;
-  await db.withTransactionAsync(async () => {
+  await transaction(db, async () => {
     const existing = await db.getFirstAsync<{ id: number }>(
       'SELECT id FROM saved_scripts WHERE exam_id = ? AND class_id = ? AND name_key = lower(trim(?))',
       s.examId,

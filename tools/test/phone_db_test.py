@@ -304,6 +304,19 @@ assert p.execute(ts_sql("pileScriptExists"), (s3,)).fetchone() is not None
 p.execute(ts_sql("removePileScript", 1), (s3,))
 assert p.execute(ts_sql("pileScriptExists"), (s3,)).fetchone() is None
 assert p.execute(ts_sql("lastPileScriptId")).fetchone()[0] == s2
+# Changing the pile's class, subject or date changes the scripts already saved from it.
+p.execute("insert into exam_classes values (1, 2)")
+upd_pile, upd_saved = ts_sql("updatePile", 0), ts_sql("updatePile", 1)
+p.execute(upd_pile, (2, "Further Maths", "2026-12-18", 0, pile))
+assert p.execute(upd_saved, (2, "Further Maths", "2026-12-18", pile)).rowcount == 1
+assert p.execute("select class_id, subject, written_on from saved_scripts where id = 50").fetchone() == (2, "Further Maths", "2026-12-18")
+assert p.execute("select class_id, subject, auto_save from batches where id = ?", (pile,)).fetchone() == (2, "Further Maths", 0)
+p.execute("insert into saved_scripts(id, exam_id, class_id, student_name, subject, written_on, sheet_type, read_by) values (60,1,1,'Ada Obi','Maths','2026-12-19','omr','phone')")
+try:
+    p.execute(upd_saved, (1, "Maths", "2026-12-19", pile)); raise AssertionError("same student twice in a class")
+except sqlite3.IntegrityError as e: assert "UNIQUE" in str(e), e
+p.execute("delete from saved_scripts where id = 60")
+p.execute(upd_pile, (1, "Mathematics", "2026-12-19", 1, pile)); p.execute(upd_saved, (1, "Mathematics", "2026-12-19", pile))
 # Deleting the saved script unlinks it; finishing the pile keeps saved scores.
 p.execute("delete from saved_scripts where id = 50")
 assert p.execute("select script_id from batch_scripts where id=?", (s1,)).fetchone()[0] is None
@@ -335,5 +348,14 @@ assert r.execute(key_sql, (1,)).fetchall() == [(1, 'A'), (2, 'B')]
 assert sorted(r.execute(counts_sql, (1, None, None)).fetchall()) == [(1, 'A', 2), (1, 'B', 1), (2, 'C', 2), (2, 'blank', 1)]
 assert sorted(r.execute(counts_sql, (1, 1, 1)).fetchall()) == [(1, 'A', 1), (1, 'B', 1), (2, 'C', 2)]
 assert r.execute(n_sql, (1, None, None)).fetchone()[0] == 3 and r.execute(n_sql, (1, 2, 2)).fetchone()[0] == 1
-print("question report queries: ok")
+assert r.execute("select count(*) from saved_scripts").fetchone()[0] == 3
+# Changing a saved script's class, subject and date (changeScriptDetails in scores.ts).
+change_sql = re.search(r"export async function changeScriptDetails.*?runAsync\('([^']*)'", qsrc2, re.S).group(1)
+r.execute(change_sql, (2, "Further Maths", "2026-12-18", 1))
+assert r.execute("select class_id, subject, written_on from saved_scripts where id = 1").fetchone() == (2, "Further Maths", "2026-12-18")
+r.execute("update saved_scripts set student_name = 'Student 3' where id = 2")
+try:
+    r.execute(change_sql, (2, "Maths", "2026-12-19", 2)); raise AssertionError("same student twice in a class")
+except sqlite3.IntegrityError as e: assert "UNIQUE" in str(e)
+print("question report queries, changing a saved script: ok")
 print("ALL PHONE DB TESTS PASSED")

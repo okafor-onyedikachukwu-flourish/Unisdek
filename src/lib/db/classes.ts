@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { cleanName } from './index';
+import { cleanName, transaction } from './index';
 
 export type ClassRow = { id: number; name: string; students: number; exams: number };
 export type ClassName = { id: number; fullName: string };
@@ -31,7 +31,7 @@ export async function getClass(db: SQLiteDatabase, id: number): Promise<ClassRow
 /** Adds classes by name, skipping any that already exist (ignoring capitals). Returns how many were added. */
 export async function addClasses(db: SQLiteDatabase, names: string[]): Promise<number> {
   let added = 0;
-  await db.withTransactionAsync(async () => {
+  await transaction(db, async () => {
     for (const raw of names) {
       const name = cleanName(raw);
       if (!name) continue;
@@ -65,7 +65,7 @@ export async function listClassNames(db: SQLiteDatabase, classId: number): Promi
 /** Adds names to a class list, skipping ones already there. Returns how many were added. */
 export async function addClassNames(db: SQLiteDatabase, classId: number, names: string[]): Promise<number> {
   let added = 0;
-  await db.withTransactionAsync(async () => {
+  await transaction(db, async () => {
     for (const raw of names) {
       const fullName = cleanName(raw);
       if (fullName.length < 2) continue;

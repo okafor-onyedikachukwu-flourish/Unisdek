@@ -7,6 +7,7 @@ import { ProgressBar } from '../../../components/scores';
 import { colors, radius, space } from '../../../components/theme';
 import { Banner, Button, Card, ErrorView, LoadingView, Screen, SectionTitle, confirm } from '../../../components/ui';
 import { deleteExam, getExam } from '../../../lib/db/exams';
+import { listPiles } from '../../../lib/db/piles';
 import { examSummaries, formatPercent } from '../../../lib/db/scores';
 import { friendlyError } from '../../../lib/errors';
 import { formatMarks, optionsLabel } from '../../../lib/exams';
@@ -24,13 +25,13 @@ export default function ExamDetail() {
     const e = await getExam(db, id);
     if (!e) throw new Error('This exam was deleted.');
     const summary = (await examSummaries(db, passMark)).find((s) => s.examId === id) ?? null;
-    return { exam: e, summary };
+    return { exam: e, summary, piles: await listPiles(db, id) };
   }, `${idParam}:${passMark}`);
   const [message, setMessage] = useState<string | null>(null);
 
   if (loading) return <LoadingView />;
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
-  const { exam: e, summary } = data!;
+  const { exam: e, summary, piles } = data!;
   const keyDone = e.keySet === e.questionCount;
   const params = { id: String(e.id) };
   const listSize = summary?.listSize ?? 0;
@@ -101,12 +102,45 @@ export default function ExamDetail() {
           {!keyDone ? (
             <Text style={[styles.stepNote, { color: colors.warning, marginTop: space.sm }]}>Finish the answer key first, so Skora can mark every question.</Text>
           ) : null}
+          {piles.map((p) => (
+            <Pressable
+              key={p.id}
+              onPress={() => router.push({ pathname: '/piles/[id]', params: { id: String(p.id) } })}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.pile, pressed && { opacity: 0.7 }]}
+            >
+              <Ionicons name="layers-outline" size={20} color={colors.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.pileTitle} numberOfLines={1}>{`Pile: ${p.className} · ${p.subject}`}</Text>
+                <Text style={styles.stepNote}>
+                  {[
+                    `${p.total} photographed`,
+                    `${p.saved} saved`,
+                    p.check > 0 ? `${p.check} to check` : null,
+                    p.reading + p.gemini > 0 ? `${p.reading + p.gemini} reading` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+            </Pressable>
+          ))}
           <Button
-            icon="camera-outline"
+            icon="layers-outline"
             variant={keyDone ? 'primary' : 'secondary'}
-            title={e.saved > 0 ? 'Scan next script' : 'Start scanning'}
-            onPress={() => router.push({ pathname: '/exams/[id]/scan', params })}
+            title="Scan a pile"
+            onPress={() => router.push({ pathname: '/exams/[id]/pile', params })}
             style={{ marginTop: space.md }}
+          />
+          <Text style={[styles.stepNote, { marginTop: 6 }]}>Set the class, subject and date once, then snap script after script.</Text>
+          <Button
+            small
+            icon="camera-outline"
+            variant="secondary"
+            title={e.saved > 0 ? 'Scan one script' : 'One script at a time'}
+            onPress={() => router.push({ pathname: '/exams/[id]/scan', params })}
+            style={{ marginTop: space.sm }}
           />
         </View>
       </Step>
@@ -121,7 +155,18 @@ export default function ExamDetail() {
           }
           action={e.saved > 0 ? 'See all' : undefined}
           onPress={e.saved > 0 ? () => router.push({ pathname: '/exams/[id]/scores', params }) : undefined}
-        />
+        >
+          {e.saved > 0 ? (
+            <Button
+              small
+              variant="secondary"
+              icon="list-outline"
+              title="Question by question"
+              onPress={() => router.push({ pathname: '/exams/[id]/questions', params })}
+              style={{ alignSelf: 'flex-start' }}
+            />
+          ) : null}
+        </StepRow>
       </Step>
 
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xl }}>
@@ -191,6 +236,16 @@ function StepRow({
 }
 
 const styles = StyleSheet.create({
+  pile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    marginTop: space.md,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.primarySoft,
+  },
+  pileTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
   title: { fontSize: 20, fontWeight: '800', color: colors.text },
   muted: { fontSize: 14, color: colors.muted, marginTop: 4 },
   dot: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },

@@ -353,6 +353,24 @@ export async function renameScript(db: SQLiteDatabase, scriptId: number, name: s
   await db.runAsync('UPDATE saved_scripts SET student_name = ? WHERE id = ?', studentName, scriptId);
 }
 
+/** The teacher changes a saved script's class, subject or date. */
+export async function changeScriptDetails(
+  db: SQLiteDatabase,
+  scriptId: number,
+  d: { classId: number; subject: string; writtenOn: string },
+): Promise<void> {
+  const subject = cleanName(d.subject);
+  if (!subject) throw new Error('Type the subject.');
+  if (subject.length > 80) throw new Error('The subject can be 80 letters at most.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.writtenOn)) throw new Error('Choose the date.');
+  try {
+    await db.runAsync('UPDATE saved_scripts SET class_id = ?, subject = ?, written_on = ? WHERE id = ?', d.classId, subject, d.writtenOn, scriptId);
+  } catch (e) {
+    if (String(e).includes('UNIQUE')) throw new Error('This student already has a score in that class for this exam.');
+    throw e;
+  }
+}
+
 /** Deletes a saved script and its answers. */
 export async function deleteScript(db: SQLiteDatabase, scriptId: number): Promise<void> {
   await db.runAsync('DELETE FROM saved_scripts WHERE id = ?', scriptId);

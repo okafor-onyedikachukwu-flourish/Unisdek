@@ -4,7 +4,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import type { PhoneAnswer } from '../handwriting/parse';
 import type { ReadAnswer } from '../scan/answers';
 import { deletePhoto, PILE_PREFIX, scansDir, type ScriptPage } from '../scan/pending';
-import { cleanName } from './index';
+import { cleanName, transaction } from './index';
 
 /**
  * Piles (batch scanning): the tables batches and batch_scripts (see schema.ts). The teacher
@@ -87,6 +87,48 @@ export async function createPile(
     p.autoSave ? 1 : 0,
   );
   return r.lastInsertRowId;
+}
+
+/**
+ * Changes a pile's class, subject or date (and whether Skora saves by itself). The scripts
+ * already saved from the pile change with it; returns how many did.
+ */
+export async function updatePile(
+  db: SQLiteDatabase,
+  pileId: number,
+  p: { classId: number; subject: string; writtenOn: string; autoSave: boolean },
+): Promise<number> {
+  const subject = cleanName(p.subject);
+  if (!subject) throw new Error('Type the subject.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.writtenOn)) throw new Error('Choose the date.');
+  let changed = 0;
+  try {
+    await transaction(db, async () => {
+      await db.runAsync(
+        'UPDATE batches SET class_id = ?, subject = ?, written_on = ?, auto_save = ? WHERE id = ?',
+        p.classId,
+        subject,
+        p.writtenOn,
+        p.autoSave ? 1 : 0,
+        pileId,
+      );
+      const r = await db.runAsync(
+        `UPDATE saved_scripts SET class_id = ?, subject = ?, written_on = ?
+          WHERE id IN (SELECT script_id FROM batch_scripts WHERE batch_id = ? AND script_id IS NOT NULL)`,
+        p.classId,
+        subject,
+        p.writtenOn,
+        pileId,
+      );
+      changed = r.changes;
+    });
+  } catch (e) {
+    if (String(e).includes('UNIQUE')) {
+      throw new Error('Some students of this pile already have a score in that class for this exam. Nothing was changed.');
+    }
+    throw e;
+  }
+  return changed;
 }
 
 export async function getPile(db: SQLiteDatabase, id: number): Promise<Pile | null> {

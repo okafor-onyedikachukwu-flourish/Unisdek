@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { transaction } from './index';
 
 /** Everything in the settings table, with its type. */
 export type Settings = {
@@ -51,7 +52,7 @@ function toText(value: Settings[keyof Settings]): string {
 export async function writeSettings(db: SQLiteDatabase, changes: Partial<Settings>) {
   const entries = Object.entries(changes) as [keyof Settings, Settings[keyof Settings]][];
   if (entries.length === 0) return;
-  await db.withTransactionAsync(async () => {
+  await transaction(db, async () => {
     for (const [name, value] of entries) {
       if (name === 'deviceId') continue; // made once by the database, never changed by the app
       if (name === 'passMarkPercent' && !(typeof value === 'number' && value >= 0 && value <= 100)) {

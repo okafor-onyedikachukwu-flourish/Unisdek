@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, radius, space } from '../../components/theme';
 import { Badge, Banner, Button, EmptyState, ErrorView, Group, ListRow, LoadingView, Screen, SectionTitle } from '../../components/ui';
 import { listExams, type Exam } from '../../lib/db/exams';
+import { listPiles } from '../../lib/db/piles';
 import { queueCount } from '../../lib/db/queue';
 import { examSummaries } from '../../lib/db/scores';
 import { PHOTOS } from '../../lib/photos';
@@ -17,13 +18,18 @@ export default function Scan() {
   const { settings } = useSettings();
   const passMark = settings?.passMarkPercent ?? 50;
   const { data, loading, error, reload, refreshing, refresh } = useLoad(
-    async () => ({ exams: await listExams(db), summaries: await examSummaries(db, passMark), queue: await queueCount(db) }),
+    async () => ({
+      exams: await listExams(db),
+      summaries: await examSummaries(db, passMark),
+      queue: await queueCount(db),
+      piles: await listPiles(db),
+    }),
     `scan:${passMark}`,
   );
 
   if (loading) return <LoadingView />;
   if (error && !data) return <ErrorView message={error} onRetry={reload} />;
-  const { exams, summaries, queue } = data!;
+  const { exams, summaries, queue, piles } = data!;
 
   if (exams.length === 0) {
     return (
@@ -64,12 +70,50 @@ export default function Scan() {
                 ? `${main.saved} saved · ${left} on the class ${mainSummary!.listSize === 1 ? 'list' : 'lists'} not scanned yet`
                 : `${main.saved} saved`}
           </Text>
-          <Button icon="camera-outline" title={main.saved > 0 ? 'Scan next script' : 'Start scanning'} onPress={() => open(main)} style={{ alignSelf: 'stretch', marginTop: space.sm }} />
+          <Button
+            icon="layers-outline"
+            title="Scan a pile"
+            onPress={() => router.push({ pathname: '/exams/[id]/pile', params: { id: String(main.id) } })}
+            style={{ alignSelf: 'stretch', marginTop: space.sm }}
+          />
+          <Button
+            small
+            variant="secondary"
+            icon="camera-outline"
+            title="One script at a time"
+            onPress={() => open(main)}
+            style={{ alignSelf: 'stretch' }}
+          />
           <Text style={[styles.sub, { textAlign: 'center' }]}>Skora answer sheets or answers on any paper · works without internet</Text>
         </View>
       ) : (
         <Banner tone="warning" icon="key-outline" title="Set an answer key first" text="Skora marks each script against the exam's answer key. Open an exam below to finish its key." />
       )}
+
+      {piles.length > 0 ? (
+        <>
+          <SectionTitle>Piles in progress</SectionTitle>
+          <Group>
+            {piles.map((p) => (
+              <ListRow
+                key={p.id}
+                icon="layers-outline"
+                title={`${p.className} · ${p.subject}`}
+                subtitle={[
+                  p.examTitle,
+                  `${p.saved} of ${p.total} saved`,
+                  p.check > 0 ? `${p.check} to check` : null,
+                  p.reading + p.gemini > 0 ? `${p.reading + p.gemini} reading` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                right={p.check > 0 ? <Badge label={`${p.check} to check`} tone="warning" /> : undefined}
+                onPress={() => router.push({ pathname: '/piles/[id]', params: { id: String(p.id) } })}
+              />
+            ))}
+          </Group>
+        </>
+      ) : null}
 
       {queue.total > 0 ? (
         <View style={{ marginTop: space.md }}>

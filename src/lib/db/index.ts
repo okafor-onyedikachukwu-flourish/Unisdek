@@ -29,6 +29,19 @@ export async function prepareDatabase(db: SQLiteDatabase) {
   });
 }
 
+let queue: Promise<unknown> = Promise.resolve();
+
+/**
+ * Runs `fn` in a database transaction, one at a time. The pile reader saves scripts in the
+ * background while the teacher works, and SQLite can't start a transaction inside another.
+ * Every transaction in the app goes through here.
+ */
+export function transaction(db: SQLiteDatabase, fn: () => Promise<void>): Promise<void> {
+  const run = queue.then(() => db.withTransactionAsync(fn));
+  queue = run.catch(() => undefined);
+  return run;
+}
+
 /** Turns a typed name into the form Skora stores: trimmed, with single spaces. */
 export function cleanName(text: string): string {
   return text.replace(/\s+/g, ' ').trim();

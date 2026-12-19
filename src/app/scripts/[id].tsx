@@ -4,9 +4,12 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PassBadge, ScoreRing } from '../../components/scores';
 import { colors, radius, space } from '../../components/theme';
-import { Banner, Button, Card, ErrorView, Input, LoadingView, Screen, SectionTitle, confirm } from '../../components/ui';
+import { DateField } from '../../components/DateField';
+import { Banner, Button, Card, Chip, ErrorView, Field, Input, LoadingView, Screen, SectionTitle, confirm } from '../../components/ui';
 import { lettersFor } from '../../lib/exams';
-import { changeAnswer, deleteScript, formatScore, getScript, passes, renameScript, type SavedAnswer } from '../../lib/db/scores';
+import { getExam } from '../../lib/db/exams';
+import { changeAnswer, changeScriptDetails, deleteScript, formatScore, getScript, passes, renameScript, type SavedAnswer } from '../../lib/db/scores';
+import { recentSubjects } from '../../lib/db/scripts';
 import type { Chosen } from '../../lib/db/scripts';
 import { friendlyError } from '../../lib/errors';
 import { describeAnswer } from '../../lib/scan/answers';
@@ -25,17 +28,20 @@ export default function ScriptScreen() {
   const passMark = settings?.passMarkPercent ?? 50;
   const [editing, setEditing] = useState<number | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  /** Changing the class, subject or date. */
+  const [details, setDetails] = useState<{ classId: number; subject: string; writtenOn: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const { data: s, loading, error, reload } = useLoad(async () => {
     const script = await getScript(db, id);
     if (!script) throw new Error('This score was deleted.');
-    return script;
+    const exam = await getExam(db, script.examId);
+    return { script, classes: exam?.classes ?? [], subjects: await recentSubjects(db) };
   }, idParam);
 
   if (loading) return <LoadingView />;
   if (error && !s) return <ErrorView message={error} onRetry={reload} />;
-  const script = s!;
+  const { script, classes, subjects } = s!;
   const letters = lettersFor(script.optionCount) as Chosen[];
   const byQ = new Map(script.answers.map((a) => [a.q, a]));
   const questions = Array.from({ length: script.questionCount }, (_, i) => i + 1);
@@ -63,6 +69,21 @@ export default function ScriptScreen() {
     try {
       await renameScript(db, script.id, renaming);
       setRenaming(null);
+      await reload();
+    } catch (e) {
+      setMessage(friendlyError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveDetails() {
+    if (!details || details.writtenOn === null) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await changeScriptDetails(db, script.id, { classId: details.classId, subject: details.subject, writtenOn: details.writtenOn });
+      setDetails(null);
       await reload();
     } catch (e) {
       setMessage(friendlyError(e));
@@ -150,6 +171,48 @@ export default function ScriptScreen() {
         <Text style={[styles.muted, { marginTop: space.sm }]}>Tap an answer to change it.</Text>
       )}
 
+      <SectionTitle>Class, subject and date</SectionTitle>
+      {details !== null ? (
+        <Card>
+          {classes.length > 1 ? (
+            <Field label="Class">
+              <View style={styles.chips}>
+                {classes.map((c) => (
+                  <Chip key={c.id} label={c.name} selected={details.classId === c.id} onPress={() => setDetails({ ...details, classId: c.id })} />
+                ))}
+              </View>
+            </Field>
+          ) : null}
+          <Field label="Subject">
+            <Input value={details.subject} onChangeText={(t) => setDetails({ ...details, subject: t })} autoCapitalize="words" maxLength={80} />
+          </Field>
+          {subjects.length > 0 ? (
+            <View style={[styles.chips, { marginTop: -space.sm, marginBottom: space.md }]}>
+              {subjects
+                .filter((x) => x.toLowerCase() !== details.subject.trim().toLowerCase())
+                .slice(0, 5)
+                .map((x) => (
+                  <Chip key={x} label={x} onPress={() => setDetails({ ...details, subject: x })} />
+                ))}
+            </View>
+          ) : null}
+          <Field label="Date">
+            <DateField value={details.writtenOn} onChange={(d) => setDetails({ ...details, writtenOn: d })} />
+          </Field>
+          <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Button small title="Save" onPress={saveDetails} loading={busy} disabled={!details.subject.trim() || details.writtenOn === null} />
+            <Button small variant="ghost" title="Cancel" onPress={() => setDetails(null)} />
+          </View>
+        </Card>
+      ) : (
+        <Button
+          variant="secondary"
+          icon="create-outline"
+          title="Change class, subject or date"
+          onPress={() => setDetails({ classId: script.classId, subject: script.subject, writtenOn: script.writtenOn })}
+        />
+      )}
+
       <SectionTitle>Name</SectionTitle>
       {renaming !== null ? (
         <Card style={{ gap: space.sm }}>
@@ -224,6 +287,7 @@ function AnswerCell({ q, a, selected, onPress }: { q: number; a: SavedAnswer | u
 }
 
 const styles = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   big: { fontSize: 32, fontWeight: '800', color: colors.text },
   outOf: { fontSize: 17, fontWeight: '600', color: colors.muted },
   muted: { fontSize: 13, color: colors.muted },

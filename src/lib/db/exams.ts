@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { MAX_QUESTIONS } from '../exams';
-import { cleanName } from './index';
+import { cleanName, transaction } from './index';
 
 export type ExamValues = {
   title: string;
@@ -88,7 +88,7 @@ function check(values: ExamValues) {
 export async function createExam(db: SQLiteDatabase, values: ExamValues): Promise<number> {
   const title = check(values);
   let id = 0;
-  await db.withTransactionAsync(async () => {
+  await transaction(db, async () => {
     const r = await db.runAsync(
       'INSERT INTO exams (title, question_count, option_count) VALUES (?, ?, ?)',
       title,
@@ -116,7 +116,7 @@ export async function savedByClass(db: SQLiteDatabase, examId: number): Promise<
  */
 export async function updateExam(db: SQLiteDatabase, id: number, values: ExamValues) {
   const title = check(values);
-  await db.withTransactionAsync(async () => {
+  await transaction(db, async () => {
     await db.runAsync(
       'UPDATE exams SET title = ?, question_count = ?, option_count = ? WHERE id = ?',
       title,
@@ -156,7 +156,7 @@ export async function getKey(db: SQLiteDatabase, examId: number): Promise<KeyRow
  */
 export async function saveKeyChanges(db: SQLiteDatabase, examId: number, changes: { q: number; option: string | null; marks: number }[]) {
   if (changes.length === 0) return;
-  await db.withTransactionAsync(async () => {
+  await transaction(db, async () => {
     for (const c of changes) {
       if (c.option === null) {
         await db.runAsync('DELETE FROM answer_keys WHERE exam_id = ? AND question_no = ?', examId, c.q);

@@ -109,7 +109,7 @@ export default function ClassDetail() {
         <EmptyState
           icon="document-text-outline"
           title="No class list"
-          text="A class list is optional. With one, Skora suggests the student's name as you type it when you save a score."
+          text="A class list is optional. With one, Unidesc suggests the student's name as you type it when you save a score."
         />
       ) : (
         <Group>

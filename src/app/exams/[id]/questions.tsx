@@ -66,7 +66,7 @@ export default function QuestionReport() {
         <EmptyState
           icon="list-outline"
           title="No scripts saved yet"
-          text={`Save some of ${className ?? 'the class'}'s scripts. Skora then shows what they chose for every question.`}
+          text={`Save some of ${className ?? 'the class'}'s scripts. Unidesc then shows what they chose for every question.`}
         />
       </Screen>
     );
@@ -130,7 +130,7 @@ export default function QuestionReport() {
       <View style={styles.legend}>
         <Dot color={colors.success} />
         <Text style={styles.small}>right answer</Text>
-        <Dot color={colors.accent} />
+        <Dot color={colors.warning} />
         <Text style={styles.small}>wrong answer chosen most</Text>
         <Dot color={OTHER} />
         <Text style={styles.small}>other answers</Text>
@@ -149,7 +149,7 @@ export default function QuestionReport() {
   );
 }
 
-const OTHER = '#C9CEDA';
+const OTHER = '#B9C4CF';
 
 function TeachRow({ l }: { l: QuestionLine }) {
   return (
@@ -170,7 +170,7 @@ function QuestionRow({ l, optionCount, first }: { l: QuestionLine; optionCount: 
   const [open, setOpen] = useState(false);
   const parts = spread(l, optionCount);
   const color = (p: (typeof parts)[number]) =>
-    p.isKey ? colors.success : l.topWrong && p.chosen === l.topWrong.chosen && l.level !== 'good' ? colors.accent : OTHER;
+    p.isKey ? colors.success : l.topWrong && p.chosen === l.topWrong.chosen && l.level !== 'good' ? colors.warning : OTHER;
   const percentColor = l.level === 'teach' ? colors.warning : l.level === 'good' ? colors.success : colors.text;
   const percent = l.percentRight === null ? '–' : `${Math.round(l.percentRight)}%`;
   return (
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: space.sm },
   list: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12, paddingHorizontal: space.lg },
-  rowLine: { borderTopWidth: 1, borderTopColor: '#EEF0F5' },
+  rowLine: { borderTopWidth: 1, borderTopColor: '#E6EBF0' },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: colors.border, gap: 2 },
   percent: { width: 48, textAlign: 'right', fontSize: 16, fontWeight: '800' },
 });

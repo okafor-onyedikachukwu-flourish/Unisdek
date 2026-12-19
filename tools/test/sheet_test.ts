@@ -6,7 +6,7 @@ import { gridShape, pageCount } from "../../src/lib/sheet/layout.ts";
 function assert(c: unknown, m: string) { if (!c) throw new Error("FAILED: " + m); }
 const exam = { title: "First Term <Exam> & Test", questionCount: 100, optionCount: 5, totalMarks: 100, classNames: "SS2A, SS2B", schoolName: "CSS Nnewi", teacherName: "Mrs Okafor" };
 
-Deno.test("one page for every Skora exam", () => {
+Deno.test("one page for every Unidesc exam", () => {
   assert(gridShape(4).perPage === 125 && gridShape(5).perPage === 100, "capacity");
   for (const o of [4, 5]) for (let q = 1; q <= 100; q++) assert(pageCount(q, o) === 1, `pages for ${q} q, ${o} options`);
 });

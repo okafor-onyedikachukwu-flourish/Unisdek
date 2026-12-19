@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: '#C9CEDB',
+    borderColor: '#C3CCD5',
     padding: space.lg,
   },
 });

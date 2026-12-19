@@ -273,7 +273,7 @@ function AnswerCell({ q, a, selected, onPress }: { q: number; a: SavedAnswer | u
     ? { backgroundColor: colors.bg, borderColor: colors.border, fg: colors.muted }
     : right
       ? { backgroundColor: colors.successSoft, borderColor: '#BFE3CD', fg: colors.success }
-      : { backgroundColor: colors.warningSoft, borderColor: '#F3C9A8', fg: colors.warning };
+      : { backgroundColor: colors.warningSoft, borderColor: '#E6C7BB', fg: colors.warning };
   return (
     <View style={styles.cellWrap}>
       <Pressable
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.muted },
   small: { fontSize: 12, color: colors.muted },
   strong: { fontSize: 15, fontWeight: '700', color: colors.text },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: '#EEF0F5', paddingTop: space.md },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderTopColor: '#E6EBF0', paddingTop: space.md },
   factValue: { fontSize: 14, fontWeight: '700', color: colors.text, marginTop: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', padding: space.sm },
   cellWrap: { width: '20%', padding: 3 },

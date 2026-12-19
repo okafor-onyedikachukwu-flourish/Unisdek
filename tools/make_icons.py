@@ -1,55 +1,57 @@
-"""Draws Skora's app icons into assets/: a white tick on indigo, with an orange dot.
+"""Makes Unidesc's app icons from the school's crest (University of Nigeria Secondary School,
+Nsukka), assets/unssn-crest-source.jpg: the crest on white, sized for each icon.
 
-Run from the repo root:  python3 tools/make_icons.py
+Run from the repo root:  python3 tools/make_icons.py   (needs: pip install pillow numpy)
 """
-from PIL import Image, ImageDraw
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
-TOP, BOTTOM = (79, 70, 229), (55, 48, 163)  # indigo gradient, as before
-ORANGE = (245, 158, 11)
-WHITE = (255, 255, 255, 255)
+SOURCE = "assets/unssn-crest-source.jpg"
+WHITE = (255, 255, 255)
 
 
-def gradient(size):
-    im = Image.new("RGBA", (size, size))
-    d = ImageDraw.Draw(im)
-    for y in range(size):
-        t = y / (size - 1)
-        d.line([(0, y), (size, y)], fill=tuple(round(a + (b - a) * t) for a, b in zip(TOP, BOTTOM)) + (255,))
+def crest() -> Image.Image:
+    """The crest, with the cut-off curve at the top trimmed and the shield closed with a line."""
+    im = Image.open(SOURCE).convert("RGB")
+    im = im.crop((0, 7, im.width, im.height))
+    ImageDraw.Draw(im).line([(15, 1), (148, 1)], fill=(31, 96, 56), width=1)
     return im
 
 
-def mark(size, scale=1.0, colour=WHITE, dot=True):
-    """The tick and dot on a transparent square. scale < 1 shrinks it into the middle."""
-    big = size * 4  # draw large, then shrink, for smooth edges
-    im = Image.new("RGBA", (big, big), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    c, s = big / 2, big * 0.5 * scale
-    pts = [(c - 0.40 * s, c + 0.02 * s), (c - 0.10 * s, c + 0.32 * s), (c + 0.42 * s, c - 0.30 * s)]
-    w = round(0.17 * s)
-    d.line(pts, fill=colour, width=w, joint="curve")
-    for x, y in (pts[0], pts[-1]):
-        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=colour)
-    if dot:
-        r = 0.09 * s
-        x, y = c + 0.42 * s, c - 0.62 * s
-        d.ellipse([x - r, y - r, x + r, y + r], fill=ORANGE + (255,) if colour == WHITE else colour)
-    return im.resize((size, size), Image.LANCZOS)
+def scaled(im: Image.Image, width: int) -> Image.Image:
+    h = round(im.height * width / im.width)
+    return im.resize((width, h), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
 
 
-def save_icon():
-    icon = gradient(1024)
-    icon.alpha_composite(mark(1024, 0.9))
-    icon.convert("RGB").save("assets/icon.png")
+def on(size: int, frac: float, background=WHITE + (255,)) -> Image.Image:
+    out = Image.new("RGBA", (size, size), background)
+    c = scaled(crest(), round(size * frac)).convert("RGBA")
+    out.alpha_composite(c, ((size - c.width) // 2, (size - c.height) // 2))
+    return out
 
-    gradient(512).save("assets/android-icon-background.png")
-    mark(512, 0.62).save("assets/android-icon-foreground.png")       # inside the adaptive-icon safe zone
-    mark(432, 0.62, dot=False).save("assets/android-icon-monochrome.png")
-    mark(1024, 0.55).save("assets/splash-icon.png")
 
-    fav = gradient(48)
-    fav.alpha_composite(mark(48, 0.9, dot=False))
-    fav.save("assets/favicon.png")
+def glyph(size: int, frac: float) -> Image.Image:
+    """One-colour version for Android's themed icons: the crest's lines and green bands, in white."""
+    c = scaled(crest(), round(size * frac))
+    grey = np.asarray(c.convert("L")).astype(np.float32)
+    alpha = np.clip((235 - grey) * 2.2, 0, 255).astype(np.uint8)
+    g = Image.new("RGBA", c.size, (255, 255, 255, 0))
+    g.putalpha(Image.fromarray(alpha))
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.alpha_composite(g, ((size - c.width) // 2, (size - c.height) // 2))
+    return out
+
+
+def main():
+    on(1024, 0.82).convert("RGB").save("assets/icon.png")
+    Image.new("RGB", (512, 512), WHITE).save("assets/android-icon-background.png")
+    on(512, 0.54, (0, 0, 0, 0)).save("assets/android-icon-foreground.png")  # inside the round safe zone
+    glyph(432, 0.54).save("assets/android-icon-monochrome.png")
+    on(1024, 0.6, (0, 0, 0, 0)).save("assets/splash-icon.png")
+    on(48, 0.9).convert("RGB").save("assets/favicon.png")
+    # For the app itself (beside the name): the crest on white.
+    on(256, 0.86).convert("RGB").save("assets/crest.png")
 
 
 if __name__ == "__main__":
-    save_icon()
+    main()

@@ -57,7 +57,7 @@ export default function ScanScreen() {
         <EmptyState
           icon="camera-outline"
           title="Allow the camera"
-          text="Skora needs the camera to photograph answer scripts. Photos stay on this phone and are deleted after you save or discard."
+          text="Unidesc needs the camera to photograph answer scripts. Photos stay on this phone and are deleted after you save or discard."
           action={
             <Button
               title={permission.canAskAgain ? 'Allow camera' : 'Open settings'}
@@ -101,13 +101,13 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
     };
   }, [db]);
 
-  // ---- Pile (batch scanning): photograph script after script; Skora reads them meanwhile. ----
+  // ---- Pile (batch scanning): photograph script after script; Unidesc reads them meanwhile. ----
   const [counts, setCounts] = useState<PileCounts | null>(null);
   /** Handwritten piles: the script being photographed, which may get more pages. */
   const [openItem, setOpenItem] = useState<{ id: number; pages: number } | null>(null);
   const [taking, setTaking] = useState(false);
   const [taken, setTaken] = useState<number | null>(null);
-  /** A script of this pile Skora could not read at all: the teacher can photograph it again now. */
+  /** A script of this pile Unidesc could not read at all: the teacher can photograph it again now. */
   const [unread, setUnread] = useState<{ itemId: number; number: number; text: string } | null>(null);
   const settingsRef = useRef(settings);
   useEffect(() => {
@@ -195,7 +195,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
     }
     kick();
     const n = oneScript ? 1 : photos.length;
-    setNotice({ tone: 'success', title: `${n} ${n === 1 ? 'script' : 'scripts'} added`, text: 'Skora is reading them. Go on with the next one.' });
+    setNotice({ tone: 'success', title: `${n} ${n === 1 ? 'script' : 'scripts'} added`, text: 'Unidesc is reading them. Go on with the next one.' });
   }
 
   async function leavePile() {
@@ -223,7 +223,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
       const last = takeLastSaved(exam.id);
       if (!last) return;
       if (last.kept) {
-        setNotice({ tone: 'success', title: 'Kept for later', text: 'Find it on the Scan tab. Skora asks Gemini about it when you are online.' });
+        setNotice({ tone: 'success', title: 'Kept for later', text: 'Find it on the Scan tab. Unidesc asks Gemini about it when you are online.' });
         return;
       }
       setSaved((n) => n + 1);
@@ -231,7 +231,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
     }, [exam.id]),
   );
 
-  // Full-size photos (12 MP and more) are slow to take and to shrink, and Skora only needs about
+  // Full-size photos (12 MP and more) are slow to take and to shrink, and Unidesc only needs about
   // 2000 pixels. Use the smallest picture size the camera offers that is still big enough.
   async function onCameraReady() {
     setReady(true);
@@ -253,7 +253,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
     setScanMode(exam.id, next);
   }
 
-  async function readSkoraSheet(uri: string) {
+  async function readUnidescSheet(uri: string) {
     const g = await loadPhoto(uri);
     dropCacheCopy(uri);
     const read = readSheet(g, { questionCount: exam.questionCount, optionCount: exam.optionCount });
@@ -296,14 +296,14 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
     const all = [...pages, ...added];
     setPages(all);
     if (uris.length > room) {
-      setNotice({ tone: 'warning', title: `${MAX_PAGES} pages at most`, text: `Skora reads up to ${MAX_PAGES} pages of one script. The rest were left out.` });
+      setNotice({ tone: 'warning', title: `${MAX_PAGES} pages at most`, text: `Unidesc reads up to ${MAX_PAGES} pages of one script. The rest were left out.` });
     }
     return all;
   }
 
   async function readScript(list: PreparedPage[]) {
     if (list.length === 0) return;
-    if (!settings) throw new Error('Skora is still starting. Try again in a moment.');
+    if (!settings) throw new Error('Unidesc is still starting. Try again in a moment.');
     const r = await readHandwrittenScript({
       examId: exam.id,
       questionCount: exam.questionCount,
@@ -346,7 +346,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
       }
       const photo = await camera.current.takePictureAsync({ quality: 0.9 });
       if (!photo) return;
-      if (mode === 'omr') await readSkoraSheet(photo.uri);
+      if (mode === 'omr') await readUnidescSheet(photo.uri);
       else await addPages([photo.uri]);
     });
 
@@ -363,7 +363,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
         const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
         if (res.canceled) return;
         const a = res.assets[0];
-        await readSkoraSheet(a.uri);
+        await readUnidescSheet(a.uri);
         return;
       }
       const room = MAX_PAGES - pages.length;
@@ -453,7 +453,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
           </View>
         ) : (
           <View style={styles.modes} accessibilityRole="tablist">
-            <ModeButton label="Skora sheet" selected={mode === 'omr'} onPress={() => switchMode('omr')} />
+            <ModeButton label="Unidesc sheet" selected={mode === 'omr'} onPress={() => switchMode('omr')} />
             <ModeButton label="Any paper" selected={mode === 'handwritten'} onPress={() => switchMode('handwritten')} />
           </View>
         )}
@@ -482,7 +482,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
           <View style={[styles.card, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>
             {pile.sheetType === 'omr' ? (
               <Text style={{ color: colors.text }}>
-                Photograph one sheet after another, with all four black squares showing. Skora reads and saves them while you go on: no need to wait.
+                Photograph one sheet after another, with all four black squares showing. Unidesc reads and saves them while you go on: no need to wait.
               </Text>
             ) : openItem ? (
               <>
@@ -498,7 +498,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
               </>
             ) : (
               <Text style={{ color: colors.text }}>
-                Photograph each student&apos;s answers flat and close. Skora reads them while you go on. A script can have up to {MAX_PAGES} pages.
+                Photograph each student&apos;s answers flat and close. Unidesc reads them while you go on. A script can have up to {MAX_PAGES} pages.
               </Text>
             )}
           </View>
@@ -528,7 +528,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
           <View style={[styles.card, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>
             {mode === 'omr' ? (
               <Text style={{ color: colors.text }}>
-                Lay the Skora sheet flat in good light and fit the whole page in the frame, so all four black squares show.
+                Lay the Unidesc sheet flat in good light and fit the whole page in the frame, so all four black squares show.
               </Text>
             ) : (
               <>
@@ -603,7 +603,7 @@ function smallestEnough(sizes: string[], min: number): string {
   return best;
 }
 
-/** Camera, picker and page-scanner photos are copies in the app's cache: delete them once Skora has its own copy. */
+/** Camera, picker and page-scanner photos are copies in the app's cache: delete them once Unidesc has its own copy. */
 function dropCacheCopy(uri: string) {
   try {
     if (uri.startsWith(Paths.cache.uri)) deletePhoto(uri);
@@ -628,7 +628,7 @@ function ModeButton({ label, selected, onPress }: { label: string; selected: boo
 function Count({ label, value, tone }: { label: string; value: number; tone?: 'warning' }) {
   return (
     <Text style={styles.countLabel}>
-      <Text style={[styles.countValue, tone === 'warning' && { color: '#FFC46B' }]}>{value}</Text>
+      <Text style={[styles.countValue, tone === 'warning' && { color: '#F2D98A' }]}>{value}</Text>
       {` ${label}`}
     </Text>
   );

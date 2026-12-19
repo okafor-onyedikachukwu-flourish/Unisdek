@@ -62,7 +62,7 @@ export default function AnswerSheets() {
     setMessage(null);
     try {
       const { uri } = await Print.printToFileAsync({ html: sheetsHtml(sheet, copyCount), ...A4 });
-      const name = `${e.title} - Skora answer sheets.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
+      const name = `${e.title} - Unidesc answer sheets.pdf`.replace(/[\\/:*?"<>|]+/g, ' ');
       const target = new File(Paths.cache, name);
       if (target.exists) target.delete();
       await new File(uri).move(target);

@@ -1,5 +1,5 @@
 /**
- * The one way Skora turns a cut-out of handwriting into its own model's 32 × 32 input. Training
+ * The one way Unidesc turns a cut-out of handwriting into its own model's 32 × 32 input. Training
  * does exactly the same in tools/model/normalize.py; tools/test/normalize_test checks they agree.
  * Change both together, then train again.
  */

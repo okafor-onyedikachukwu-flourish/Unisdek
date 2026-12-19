@@ -1,7 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { MIGRATE_1_TO_2, MIGRATE_2_TO_3, SCHEMA } from './schema';
 
-/** Skora's one database file, in the app's private SQLite folder. */
+/** Unidesc's one database file, in the app's private SQLite folder. */
 export const DB_NAME = 'skora.db';
 
 /** The newest schema version this build of the app knows. */
@@ -15,7 +15,7 @@ export async function prepareDatabase(db: SQLiteDatabase) {
   await db.execAsync('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   const version = (await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
   if (version > SCHEMA_VERSION) {
-    throw new Error('This data comes from a newer version of Skora. Update the app, then try again.');
+    throw new Error('This data comes from a newer version of Unidesc. Update the app, then try again.');
   }
   if (version === SCHEMA_VERSION) return;
   await db.withTransactionAsync(async () => {
@@ -42,7 +42,7 @@ export function transaction(db: SQLiteDatabase, fn: () => Promise<void>): Promis
   return run;
 }
 
-/** Turns a typed name into the form Skora stores: trimmed, with single spaces. */
+/** Turns a typed name into the form Unidesc stores: trimmed, with single spaces. */
 export function cleanName(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }

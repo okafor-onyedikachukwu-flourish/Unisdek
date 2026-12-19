@@ -5,7 +5,7 @@ import { findCornerMarkers } from './markers';
 /**
  * Answer characters, one per question:
  *  A–E  a confident answer
- *  a–e  Skora's best guess, but the teacher should check it (faint, partly rubbed out…)
+ *  a–e  Unidesc's best guess, but the teacher should check it (faint, partly rubbed out…)
  *  -    left blank
  *  #    more than one bubble shaded
  */
@@ -19,7 +19,7 @@ export type ReadFailure = { reason: 'no-markers' } | { reason: 'no-orientation' 
 
 export type ReadOutcome = ({ ok: true } & SheetRead) | ({ ok: false } & ReadFailure);
 
-/** Reads a photo of a Skora answer sheet. The exam is known: the teacher picked it before scanning. */
+/** Reads a photo of a Unidesc answer sheet. The exam is known: the teacher picked it before scanning. */
 export function readSheet(g: Gray, exam: { questionCount: number; optionCount: number }): ReadOutcome {
   const found = findCornerMarkers(g);
   if (!found) return { ok: false, reason: 'no-markers' };
@@ -194,7 +194,7 @@ export type FieldKey = 'name' | 'className' | 'subject';
 export type FieldsImage = { gray: Gray; rows: { key: FieldKey; top: number; bottom: number }[] };
 
 /**
- * The name, class and subject boxes of a Skora sheet, cut out sharp and stacked in one picture,
+ * The name, class and subject boxes of a Unidesc sheet, cut out sharp and stacked in one picture,
  * so the phone's text reader reads all three in one go.
  */
 export function fieldsImage(g: Gray, toImage: Homography, ppm = 8): FieldsImage {

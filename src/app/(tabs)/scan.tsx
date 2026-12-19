@@ -84,10 +84,10 @@ export default function Scan() {
             onPress={() => open(main)}
             style={{ alignSelf: 'stretch' }}
           />
-          <Text style={[styles.sub, { textAlign: 'center' }]}>Skora answer sheets or answers on any paper · works without internet</Text>
+          <Text style={[styles.sub, { textAlign: 'center' }]}>Unidesc answer sheets or answers on any paper · works without internet</Text>
         </View>
       ) : (
-        <Banner tone="warning" icon="key-outline" title="Set an answer key first" text="Skora marks each script against the exam's answer key. Open an exam below to finish its key." />
+        <Banner tone="warning" icon="key-outline" title="Set an answer key first" text="Unidesc marks each script against the exam's answer key. Open an exam below to finish its key." />
       )}
 
       {piles.length > 0 ? (
@@ -121,7 +121,7 @@ export default function Scan() {
             tone="info"
             icon="time-outline"
             title={`${queue.total} ${queue.total === 1 ? 'script is' : 'scripts are'} kept for later`}
-            text={queue.waiting > 0 ? 'Skora asks Gemini about them when you are online.' : 'Gemini has looked at them. Check and save them.'}
+            text={queue.waiting > 0 ? 'Unidesc asks Gemini about them when you are online.' : 'Gemini has looked at them. Check and save them.'}
             action={<Button small title="Open the waiting list" onPress={() => router.push('/waiting')} />}
           />
         </View>

@@ -1,4 +1,4 @@
-// Skora phone database (SQLite). Current version: 3.
+// Unidesc phone database (SQLite). Current version: 3.
 //   SCHEMA          creates everything on a new phone (PRAGMA user_version 0).
 //   MIGRATE_1_TO_2  upgrades a phone that ran the first test build.
 //   MIGRATE_2_TO_3  adds batch scanning (piles of scripts).
@@ -11,8 +11,8 @@ const BASE = `
 -- ---------------------------------------------------------------------
 
 -- Teacher's own settings, one row per setting.
---   teacher_name       printed on Skora sheets (optional)
---   school_name        printed on Skora sheets (optional)
+--   teacher_name       printed on Unidesc sheets (optional)
+--   school_name        printed on Unidesc sheets (optional)
 --   pass_mark_percent  used for pass rates; starts at 50
 --   gemini_on          1 = send unclear handwriting to Gemini, 0 = never
 --   device_id          random id sent with Gemini requests (daily limit)
@@ -373,7 +373,7 @@ SELECT class_id, student_name, name_key FROM saved_scripts;
 
 const BATCHES = `
 -- Batch scanning: a pile of one class's scripts, photographed one after
--- another. The teacher sets the class, subject and date once; Skora reads
+-- another. The teacher sets the class, subject and date once; Unidesc reads
 -- each script in the background, saves it by itself when every answer is
 -- clear and the name matches a student it knows, and keeps the rest for
 -- her to check at the end.
@@ -403,8 +403,8 @@ CREATE INDEX batches_exam ON batches (exam_id);
 --                 in the scans folder (first the photos taken, then the read pages)
 --   answers       JSON, the answers as the result screen shows them, once read
 --   phone_answers JSON, handwritten: what the phone read, so Gemini can be asked again
---   name_read     the name as written on the script, if Skora could read it
---   student_name  the student Skora matched (or the name it was saved under)
+--   name_read     the name as written on the script, if Unidesc could read it
+--   student_name  the student Unidesc matched (or the name it was saved under)
 --   gemini_state  handwritten: used, off, later (try again) or failed
 CREATE TABLE batch_scripts (
   id             INTEGER PRIMARY KEY,

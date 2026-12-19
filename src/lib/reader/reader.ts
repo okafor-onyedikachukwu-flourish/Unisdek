@@ -35,7 +35,7 @@ export async function loadGray(uri: string): Promise<GrayImage | null> {
 export { hasReader };
 
 /**
- * Reads each box (left, top, right, bottom in page pixels) with Skora's own model. Returns the
+ * Reads each box (left, top, right, bottom in page pixels) with Unidesc's own model. Returns the
  * probabilities for READER_CLASSES, one list per box, or null when the model is not in the app.
  */
 export async function classifyBoxes(page: GrayImage, boxes: number[][]): Promise<number[][] | null> {

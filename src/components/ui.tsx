@@ -374,7 +374,7 @@ export const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: 'hidden',
   },
-  divider: { height: 1, backgroundColor: '#EEF0F5', marginLeft: space.lg },
+  divider: { height: 1, backgroundColor: '#E6EBF0', marginLeft: space.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 14, paddingHorizontal: space.lg, minHeight: 56 },
   rowIcon: {
     width: 38,

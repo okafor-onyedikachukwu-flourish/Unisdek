@@ -122,7 +122,7 @@ Deno.test("a photo with no answers finds nothing", () => {
 });
 
 // Many made-up scripts with the mistakes text readers make on handwriting. The rule that matters:
-// an answer Skora calls clear must be what the student wrote. Everything else can be checked.
+// an answer Unidesc calls clear must be what the student wrote. Everything else can be checked.
 Deno.test("made-up scripts: no clear answer is ever wrong", () => {
   let seed = 7;
   const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
@@ -203,12 +203,12 @@ Deno.test("phone and Gemini together, as the result screen shows them", () => {
   assert(both[4].note === "The phone read D, Gemini read B.", String(both[4].note));
   const alone = handwrittenAnswers(phone, null, 5);
   assert(show(alone) === "1:A:mlkit 2:_?:mlkit 3:B?:mlkit 4:_?:mlkit 5:D:mlkit", show(alone));
-  assert(alone[3].note === "The number may be misread." && alone[1].note?.startsWith("Skora could not find"), JSON.stringify(alone));
+  assert(alone[3].note === "The number may be misread." && alone[1].note?.startsWith("Unidesc could not find"), JSON.stringify(alone));
   const stuck = handwrittenAnswers(phone, [{ q: 2, chosen: "unclear" }], 5);
   assert(stuck[1].chosen === null && stuck[1].unsure && stuck[1].note!.endsWith("Gemini could not read it either."), JSON.stringify(stuck[1]));
 });
 
-Deno.test("Skora sheet answers", () => {
+Deno.test("Unidesc sheet answers", () => {
   const a = omrAnswers("Ab#-", 5);
   assert(a.map((x) => `${x.chosen}${x.unsure ? "?" : ""}`).join(" ") === "A B? several? blank blank", JSON.stringify(a));
 });
@@ -229,14 +229,14 @@ Deno.test("name, class and subject at the top of a script", () => {
   assert(JSON.stringify(writtenFields(page(column(["1. A", "2. B"], 120, 300)))) === "{}", "no header");
 });
 
-Deno.test("name, class and subject boxes of a Skora sheet", () => {
+Deno.test("name, class and subject boxes of a Unidesc sheet", () => {
   const rows = [{ key: "name" as const, top: 24, bottom: 110 }, { key: "className" as const, top: 134, bottom: 212 }, { key: "subject" as const, top: 236, bottom: 314 }];
   const p = { width: 934, height: 338, lines: [line("FULL NAME", 10, 30), line("Bello Aisha", 120, 60), line("CLASS", 10, 140), line("SS 1", 100, 165), line("SUBJECT", 10, 240)] };
   const f = boxFields(p, rows);
   assert(f.name === "Bello Aisha" && f.className === "SS 1" && f.subject === undefined, JSON.stringify(f));
 });
 
-// ---- With Skora's own model (simulated) ----
+// ---- With Unidesc's own model (simulated) ----
 import { boxKey, type Judge } from "../../src/lib/handwriting/parse.ts";
 import { READER_CLASSES } from "../../src/lib/reader/classes.ts";
 

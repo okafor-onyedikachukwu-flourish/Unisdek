@@ -42,7 +42,7 @@ export default function Compare() {
         <EmptyState
           icon="git-compare-outline"
           title="Two exams needed"
-          text="Save scores for two exams (for example, this term's and next term's test in the same subject). Skora then shows who improved and who dropped."
+          text="Save scores for two exams (for example, this term's and next term's test in the same subject). Unidesc then shows who improved and who dropped."
         />
       </Screen>
     );
@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   link: { fontSize: 14, fontWeight: '700', color: colors.primary },
   list: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12, paddingHorizontal: space.lg },
-  rowLine: { borderTopWidth: 1, borderTopColor: '#EEF0F5' },
+  rowLine: { borderTopWidth: 1, borderTopColor: '#E6EBF0' },
   badge: { minWidth: 52, paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.border, alignItems: 'center' },
   badgeText: { fontSize: 15, fontWeight: '800', color: colors.text },
 });

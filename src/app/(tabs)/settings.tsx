@@ -147,7 +147,7 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Gemini for unclear handwriting</Text>
             <Text style={{ fontSize: 13, lineHeight: 18, color: colors.muted }}>
-              {"When the phone can't read handwriting clearly, Skora sends that photo to Google's Gemini. On the free tier, Google may use these photos to improve its products. Turn this off and you check unclear answers yourself."}
+              {"When the phone can't read handwriting clearly, Unidesc sends that photo to Google's Gemini. On the free tier, Google may use these photos to improve its products. Turn this off and you check unclear answers yourself."}
             </Text>
           </View>
           <Switch
@@ -160,11 +160,11 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
         </View>
       </Card>
 
-      <SectionTitle>How well Skora reads</SectionTitle>
+      <SectionTitle>How well Unidesc reads</SectionTitle>
       <Card>
         <View style={{ marginBottom: space.sm }}>
           <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-            {"Skora's own reader: "}
+            {"Unidesc's own reader: "}
             {reader.data && modelInfo ? 'on' : 'not in this version yet'}
           </Text>
           <Text style={{ fontSize: 13, color: colors.muted }}>
@@ -179,7 +179,7 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
             return (
               <View key={a.sheetType} style={{ marginBottom: space.sm }}>
                 <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-                  {a.sheetType === 'omr' ? 'Skora sheets' : 'Handwritten scripts'}: {right}% read right
+                  {a.sheetType === 'omr' ? 'Unidesc sheets' : 'Handwritten scripts'}: {right}% read right
                 </Text>
                 <Text style={{ fontSize: 13, color: colors.muted }}>
                   {`${a.answers} answers on ${a.scripts} ${a.scripts === 1 ? 'script' : 'scripts'}; you changed ${a.changed}.`}
@@ -189,7 +189,7 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
           })
         ) : (
           <Text style={{ fontSize: 14, lineHeight: 20, color: colors.muted }}>
-            Save a few scripts and Skora shows here how many of the answers it read you had to change.
+            Save a few scripts and Unidesc shows here how many of the answers it read you had to change.
           </Text>
         )}
       </Card>
@@ -215,11 +215,11 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
 
       <SectionTitle>About</SectionTitle>
       <Group>
-        <ListRow icon="sparkles-outline" title="Welcome page" subtitle="What Skora does and how it works" onPress={() => router.push('/about')} />
+        <ListRow icon="sparkles-outline" title="Welcome page" subtitle="What Unidesc does and how it works" onPress={() => router.push('/about')} />
       </Group>
 
       <Text style={{ fontSize: 12, color: colors.faint, textAlign: 'center', marginTop: space.lg }}>
-        Skora{build ? ` · build ${build}` : ''} · your data stays on this phone
+        Unidesc{build ? ` · build ${build}` : ''} · your data stays on this phone
       </Text>
     </Screen>
   );

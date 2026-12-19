@@ -34,7 +34,7 @@ export default function Exams() {
     }),
     `exams:${passMark}`,
   );
-  // The count of scripts to check goes up as Skora reads a pile in the background.
+  // The count of scripts to check goes up as Unidesc reads a pile in the background.
   useEffect(() => watchPiles(reload), [reload]);
 
   if (loading) return <LoadingView />;
@@ -104,7 +104,7 @@ function ToCheck({ piles, queue }: { piles: { id: number; check: number }[]; que
         tone="warning"
         icon="alert-circle-outline"
         title={`${total} ${total === 1 ? 'script is' : 'scripts are'} waiting for you to check`}
-        text="Skora wasn't sure about something on them. Check and save them."
+        text="Unidesc wasn't sure about something on them. Check and save them."
         action={<Button small title="Check them" onPress={go} />}
       />
     </View>
@@ -176,9 +176,9 @@ function ExamCard({ exam: e, summary: s }: { exam: Exam; summary?: ExamSummary }
 
 const styles = StyleSheet.create({
   hero: { backgroundColor: colors.hero, borderRadius: radius.lg, padding: space.lg, gap: space.md },
-  heroLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, color: '#C9C6FF' },
+  heroLabel: { fontSize: 12, fontWeight: '700', letterSpacing: 0.6, color: '#F2D98A' },
   heroTitle: { fontSize: 19, fontWeight: '800', color: '#FFFFFF' },
-  heroSub: { fontSize: 13, color: '#E4E2FF', marginTop: 3 },
+  heroSub: { fontSize: 13, color: '#DCEBE1', marginTop: 3 },
   heroButton: {
     minHeight: 50,
     borderRadius: radius.md,

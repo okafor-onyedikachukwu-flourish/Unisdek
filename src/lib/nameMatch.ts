@@ -1,6 +1,6 @@
 /**
- * Matching what Skora read from a script (the student's name, class or subject, often with
- * reading mistakes) to the names Skora already knows. Only a clear match fills in the Save form;
+ * Matching what Unidesc read from a script (the student's name, class or subject, often with
+ * reading mistakes) to the names Unidesc already knows. Only a clear match fills in the Save form;
  * anything less is offered as a suggestion the teacher taps.
  */
 

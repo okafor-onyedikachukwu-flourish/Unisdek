@@ -84,7 +84,7 @@ export async function suggestNames(db: SQLiteDatabase, classId: number, typed: s
 }
 
 /**
- * How well Skora reads, from the scripts saved so far: of the answers it read, how many the
+ * How well Unidesc reads, from the scripts saved so far: of the answers it read, how many the
  * teacher had to change before saving. Checked answers she kept count as read right.
  */
 export type ReadingAccuracy = { sheetType: 'omr' | 'handwritten'; scripts: number; answers: number; changed: number };
@@ -98,7 +98,7 @@ export async function readingAccuracy(db: SQLiteDatabase): Promise<ReadingAccura
   );
 }
 
-/** Every student name Skora knows for an exam's classes: class lists and names saved before. */
+/** Every student name Unidesc knows for an exam's classes: class lists and names saved before. */
 export async function knownNames(db: SQLiteDatabase, examId: number): Promise<{ name: string; classId: number }[]> {
   const rows = await db.getAllAsync<{ full_name: string; class_id: number }>(
     `SELECT ns.full_name, ns.class_id FROM name_suggestions ns

@@ -5,7 +5,7 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import { Platform } from 'react-native';
 
 /** New builds are published as GitHub Releases named "build-<number>" with the APK attached. */
-const RELEASES = 'https://api.github.com/repos/okafor-onyedikachukwu-flourish/skora/releases/latest';
+const RELEASES = 'https://api.github.com/repos/okafor-onyedikachukwu-flourish/Unidesc/releases/latest';
 
 export type AvailableUpdate = { build: number; url: string; sizeMb: number };
 
@@ -38,7 +38,7 @@ export async function checkForUpdate(force = false): Promise<AvailableUpdate | n
 
 /** Downloads the new APK and opens Android's installer. Android then asks the user to confirm. */
 export async function downloadAndInstall(update: AvailableUpdate, onProgress: (fraction: number) => void) {
-  const target = new File(Paths.cache, `skora-${update.build}.apk`);
+  const target = new File(Paths.cache, `unidesc-${update.build}.apk`);
   if (target.exists) target.delete();
   const file = await File.downloadFileAsync(update.url, target, {
     idempotent: true,

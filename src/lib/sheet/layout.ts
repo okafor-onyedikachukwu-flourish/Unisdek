@@ -1,5 +1,5 @@
 /**
- * Skora answer sheet, layout version 1.
+ * Unidesc answer sheet, layout version 1.
  *
  * Everything is measured in millimetres on an A4 page (210 × 297), origin at the top-left.
  * The scanner uses the same numbers: it finds the four corner squares, uses the small orientation
@@ -25,7 +25,7 @@ export const MARKERS = {
 /** A smaller solid square just right of the top-left marker, only there, so the page can't be read upside down. */
 export const ORIENTATION = { x: 19.5, y: 10, size: 4 };
 
-/** Boxes the student writes in. Skora doesn't read them: the teacher types the details on Save. */
+/** Boxes the student writes in. Unidesc doesn't read them: the teacher types the details on Save. */
 export const WRITE_BOXES = {
   name: { x: 12, y: 50, w: 118, h: 12 },
   date: { x: 134, y: 50, w: 64, h: 12 },
@@ -71,7 +71,7 @@ export function gridShape(optionCount: number): GridShape {
   };
 }
 
-/** Pages needed. A–D fits 125 questions on a page and A–E fits 100, so Skora's 100-question limit is always one page. */
+/** Pages needed. A–D fits 125 questions on a page and A–E fits 100, so Unidesc's 100-question limit is always one page. */
 export function pageCount(questionCount: number, optionCount: number): number {
   return Math.max(1, Math.ceil(questionCount / gridShape(optionCount).perPage));
 }

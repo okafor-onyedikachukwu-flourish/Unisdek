@@ -21,7 +21,7 @@ export const MAX_PAGES = 4;
 
 export type PreparedPage = ScriptPage;
 
-/** Saves an upright, reduced copy of a page photo in Skora's scans folder (named prefix + random). */
+/** Saves an upright, reduced copy of a page photo in Unidesc's scans folder (named prefix + random). */
 export async function preparePage(uri: string, prefix = ''): Promise<PreparedPage> {
   const image = await ImageManipulator.manipulate(uri, { maxWidth: PAGE_SIDE, maxHeight: PAGE_SIDE }).renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 });
@@ -31,7 +31,7 @@ export async function preparePage(uri: string, prefix = ''): Promise<PreparedPag
 }
 
 /**
- * Skora's own model reads every letter and digit of the answers the text reader found, so each
+ * Unidesc's own model reads every letter and digit of the answers the text reader found, so each
  * answer is checked by two readers. Undefined when the app has no model (it then works as before).
  */
 async function modelJudge(pages: ScriptPage[], read: PageIn[], questionCount: number): Promise<Judge | undefined> {
@@ -73,7 +73,7 @@ async function photosFor(pages: ScriptPage[]): Promise<Photo[]> {
     const image = await ImageManipulator.manipulate(p.uri, { maxWidth: GEMINI_SIDE, maxHeight: GEMINI_SIDE }).renderAsync();
     const small = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
     deletePhoto(small.uri);
-    if (!small.base64) throw new Error('Skora could not prepare the photo for Gemini.');
+    if (!small.base64) throw new Error('Unidesc could not prepare the photo for Gemini.');
     photos.push({ mime_type: 'image/jpeg', data: small.base64 });
   }
   return photos;
@@ -123,7 +123,7 @@ export async function readHandwrittenScript(opts: {
     return {
       ok: false,
       message:
-        'Skora found no answers like "1. B" on this photo. Photograph the answers closer, flat and in good light. ' +
+        'Unidesc found no answers like "1. B" on this photo. Photograph the answers closer, flat and in good light. ' +
         'Turning on Gemini in Settings helps with hard-to-read writing.',
     };
   }

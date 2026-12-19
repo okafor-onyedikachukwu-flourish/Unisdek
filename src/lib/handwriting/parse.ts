@@ -29,7 +29,7 @@ export type Why =
   | 'out-of-order' // the number does not fit the numbers around it, so it may be misread
   | 'repeated-number' // the same number is written somewhere else on the script too
   | 'not-an-option' // E on an exam with options A to D
-  | 'readers-disagree' // the text reader and Skora's own model read different letters
+  | 'readers-disagree' // the text reader and Unidesc's own model read different letters
   | 'crossed-out'; // the only answer written is crossed out
 
 export type PhoneAnswer = {
@@ -75,7 +75,7 @@ type Candidate = Placed & {
 };
 
 /**
- * Skora's own model, when the app has it: the probabilities (in READER_CLASSES order) for the
+ * Unidesc's own model, when the app has it: the probabilities (in READER_CLASSES order) for the
  * character in a box of a page, or undefined when it was not read.
  */
 export type Judge = (page: number, box: Box) => number[] | undefined;
@@ -160,7 +160,7 @@ export function findAnswers(pages: PageIn[], questionCount: number, optionCount:
   return { answers, found, clear: answers.filter((a) => a.clear).length };
 }
 
-/** Every box findAnswers will ask Skora's own model about: the letters and digits of each answer. */
+/** Every box findAnswers will ask Unidesc's own model about: the letters and digits of each answer. */
 export function answerBoxes(pages: PageIn[], questionCount: number): { page: number; box: Box }[] {
   const out = new Map<string, { page: number; box: Box }>();
   pages.forEach((page, p) => {
@@ -190,7 +190,7 @@ function bestOf(probs: number[], options: string): { char: string; p: number } {
 }
 
 /**
- * Two readers, the text reader and Skora's own model, look at every answer. Agreement makes an
+ * Two readers, the text reader and Unidesc's own model, look at every answer. Agreement makes an
  * answer clear (even faint writing or a lookalike such as 8 for B); disagreement, a crossed-out
  * letter or a doubtful question number sends it to Gemini or the teacher.
  */
@@ -438,7 +438,7 @@ function pageCandidates(page: PageIn, p: number, questionCount: number): { candi
         let strict = strictPass;
         let why: Why | undefined;
         let matchEnd = letterEnd;
-        // Where each letter is, for Skora's own model to read it too.
+        // Where each letter is, for Unidesc's own model to read it too.
         const letterSpans: [number, number][] = [];
         if (strictPass) {
           for (let k = 0; k < letterRaw.length; k++) if (/[A-Ea-e]/.test(letterRaw[k])) letterSpans.push([letterStart + k, letterStart + k + 1]);
@@ -733,7 +733,7 @@ export function writtenFields(page: PageIn): ReadFields {
   return out;
 }
 
-/** The name, class and subject read from the boxes of a Skora sheet (see fieldsImage in src/lib/scan/read.ts). */
+/** The name, class and subject read from the boxes of a Unidesc sheet (see fieldsImage in src/lib/scan/read.ts). */
 export function boxFields(page: PageIn, rows: { key: keyof ReadFields; top: number; bottom: number }[]): ReadFields {
   const out: ReadFields = {};
   for (const row of rows) {

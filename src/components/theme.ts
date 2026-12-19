@@ -1,31 +1,40 @@
-/** Fresh & bright: white cards, deep indigo, warm orange highlights. */
+/**
+ * Unidesc colours, after the University of Nigeria Secondary School, Nsukka: UNN green and gold
+ * on white, a bluish ash grey for text and lines, and the reddish brown of the school buildings
+ * for warnings.
+ */
 export const colors = {
-  primary: '#3D35C9',
-  primaryDark: '#2A2390',
-  primarySoft: '#ECEBFF',
-  accent: '#F2711C',
-  accentSoft: '#FFF0E5',
-  /** Orange that is dark enough for text and white-on-orange buttons. */
-  accentText: '#B4480A',
-  bg: '#F6F7FB',
+  /** UNN green. */
+  primary: '#0B6B3A',
+  primaryDark: '#074D29',
+  primarySoft: '#E4F1E8',
+  /** Gold. */
+  accent: '#D4A017',
+  accentSoft: '#FBF2D5',
+  /** Gold dark enough for text and white-on-gold buttons. */
+  accentText: '#7A5900',
+  /** Bluish ash. */
+  bg: '#F1F4F7',
   card: '#FFFFFF',
-  text: '#101828',
-  muted: '#5B6475',
-  faint: '#8A93A6',
-  border: '#E4E7EF',
+  text: '#14212B',
+  muted: '#556472',
+  faint: '#8593A1',
+  border: '#DCE2E8',
   /** Field background. */
-  field: '#F6F7FB',
+  field: '#F1F4F7',
   danger: '#C62828',
   dangerSoft: '#FDECEC',
-  warning: '#B4480A',
-  warningSoft: '#FFF0E5',
-  success: '#157F45',
-  successSoft: '#E7F6EE',
-  info: '#1D5FB8',
-  infoSoft: '#E8F1FD',
+  /** The reddish brown of the school buildings. */
+  warning: '#9A4A32',
+  warningSoft: '#F6EAE5',
+  success: '#17803F',
+  successSoft: '#E3F3E8',
+  /** Ash blue. */
+  info: '#3F5D78',
+  infoSoft: '#E7EDF3',
   /** Shown behind a photo header until the photo loads (or when offline). */
-  hero: '#2B2770',
-  heroGreen: '#1F4D3A',
+  hero: '#0A4F2C',
+  heroGreen: '#0A4F2C',
 };
 
 export const radius = { sm: 10, md: 14, lg: 20, xl: 24, pill: 999 };

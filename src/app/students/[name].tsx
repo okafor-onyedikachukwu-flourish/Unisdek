@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   muted: { fontSize: 13, color: colors.muted },
   list: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12, paddingHorizontal: space.lg },
-  rowLine: { borderTopWidth: 1, borderTopColor: '#EEF0F5' },
+  rowLine: { borderTopWidth: 1, borderTopColor: '#E6EBF0' },
   badge: { minWidth: 48, paddingVertical: 5, paddingHorizontal: 8, borderRadius: radius.pill, backgroundColor: colors.border, alignItems: 'center' },
   badgeText: { fontSize: 14, fontWeight: '800', color: colors.text },
 });

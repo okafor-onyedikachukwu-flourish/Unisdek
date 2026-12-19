@@ -69,7 +69,7 @@ export function TileRow({ children }: { children: ReactNode }) {
   return <View style={{ flexDirection: 'row', gap: space.sm }}>{children}</View>;
 }
 
-/** How many scripts fall in each score band, as bars. Bands below the pass mark are orange. */
+/** How many scripts fall in each score band, as bars. Bands below the pass mark are gold. */
 export function SpreadChart({ spread, passMark }: { spread: number[]; passMark: number }) {
   const most = Math.max(1, ...spread);
   return (

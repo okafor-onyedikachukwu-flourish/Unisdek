@@ -37,10 +37,10 @@ export default function Welcome() {
     <Landing
       footer={
         <View style={styles.setup}>
-          <Text style={styles.title}>Set up Skora</Text>
+          <Text style={styles.title}>Set up Unidesc</Text>
           <Text style={styles.note}>All optional. You can change these later in Settings.</Text>
           {message ? <Banner tone="danger" icon="alert-circle" title={message} /> : null}
-          <Field label="Your name" hint="Printed on your Skora answer sheets.">
+          <Field label="Your name" hint="Printed on your Unidesc answer sheets.">
             <Input value={teacherName} onChangeText={setTeacherName} placeholder="e.g. Mrs Okafor" autoCapitalize="words" />
           </Field>
           <Field label="School">

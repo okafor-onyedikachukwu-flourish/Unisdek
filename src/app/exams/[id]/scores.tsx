@@ -273,9 +273,9 @@ const styles = StyleSheet.create({
   toggleText: { fontSize: 13, fontWeight: '700', color: colors.text },
   list: { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 12, paddingHorizontal: space.lg, minHeight: 56 },
-  rowLine: { borderTopWidth: 1, borderTopColor: '#EEF0F5' },
+  rowLine: { borderTopWidth: 1, borderTopColor: '#E6EBF0' },
   place: { width: 26, fontSize: 13, fontWeight: '700', color: colors.muted },
   score: { fontSize: 15, fontWeight: '800', color: colors.text },
-  more: { borderTopWidth: 1, borderTopColor: '#EEF0F5', paddingVertical: 14, alignItems: 'center' },
+  more: { borderTopWidth: 1, borderTopColor: '#E6EBF0', paddingVertical: 14, alignItems: 'center' },
   moreText: { fontSize: 14, fontWeight: '700', color: colors.primary },
 });

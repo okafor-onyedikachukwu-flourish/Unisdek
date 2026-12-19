@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Skora",
+    "name": "Unidesc",
     "slug": "skora",
     "scheme": "skora",
     "version": "1.0.0",
@@ -14,7 +14,7 @@
     "android": {
       "package": "com.skora.app",
       "adaptiveIcon": {
-        "backgroundColor": "#3D35C9",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -35,7 +35,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Skora uses the camera to photograph answer scripts.",
+          "cameraPermission": "Unidesc uses the camera to photograph answer scripts.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
@@ -44,7 +44,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Skora opens the photos of answer scripts that you choose.",
+          "photosPermission": "Unidesc opens the photos of answer scripts that you choose.",
           "microphonePermission": false
         }
       ],

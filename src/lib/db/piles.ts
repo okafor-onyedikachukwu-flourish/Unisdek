@@ -90,7 +90,7 @@ export async function createPile(
 }
 
 /**
- * Changes a pile's class, subject or date (and whether Skora saves by itself). The scripts
+ * Changes a pile's class, subject or date (and whether Unidesc saves by itself). The scripts
  * already saved from the pile change with it; returns how many did.
  */
 export async function updatePile(
@@ -265,7 +265,7 @@ export async function addPilePage(db: SQLiteDatabase, itemId: number, photo: Sto
   return r.changes > 0;
 }
 
-/** The handwritten script being photographed is complete: Skora can read it. */
+/** The handwritten script being photographed is complete: Unidesc can read it. */
 export async function closeOpen(db: SQLiteDatabase, pileId: number) {
   await db.runAsync(`UPDATE batch_scripts SET status = 'new' WHERE batch_id = ? AND status = 'open'`, pileId);
 }

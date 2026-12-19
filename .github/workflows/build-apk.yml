@@ -1,4 +1,4 @@
-# Builds the Skora Android app (APK) on GitHub's servers and publishes it under Releases.
+# Builds the Unidesc Android app (APK) on GitHub's servers and publishes it under Releases.
 # Runs only when started by hand: Actions → Build APK → Run workflow.
 name: Build APK
 
@@ -60,18 +60,18 @@ jobs:
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
 
       - name: Name the file
-        run: cp android/app/build/outputs/apk/release/app-release.apk skora-${{ github.run_number }}.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk unidesc-${{ github.run_number }}.apk
 
       - name: Publish under Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Skora build ${{ github.run_number }}
+          name: Unidesc build ${{ github.run_number }}
           make_latest: true
-          files: skora-${{ github.run_number }}.apk
+          files: unidesc-${{ github.run_number }}.apk
           body: |
-            **To install on an Android phone:** tap `skora-${{ github.run_number }}.apk` below, open the downloaded file and allow installing from your browser if Android asks.
+            **To install on an Android phone:** tap `unidesc-${{ github.run_number }}.apk` below, open the downloaded file and allow installing from your browser if Android asks.
 
-            This test build is signed with a development key. Skora installs beside Zelvo; later Skora builds install over each other.
+            This test build is signed with a development key. It installs over earlier Skora and Unidesc builds, keeping the scores on the phone.
 
             Built from ${{ github.sha }}.

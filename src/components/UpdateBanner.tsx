@@ -46,7 +46,7 @@ export function UpdateBanner() {
           error ??
           (progress !== null
             ? `Downloading… ${Math.round(progress * 100)}%`
-            : `A new version of Skora (build ${update.build}, ${update.sizeMb} MB) is ready.`)
+            : `A new version of Unidesc (build ${update.build}, ${update.sizeMb} MB) is ready.`)
         }
         action={<Button small icon="download-outline" title="Update now" onPress={install} loading={progress !== null} />}
       />

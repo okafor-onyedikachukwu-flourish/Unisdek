@@ -2,14 +2,14 @@ import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import jpeg from 'jpeg-js';
-import { grayImage, saveGrayJpegNative } from '../../../modules/skora-text';
+import { grayImage, saveGrayJpegNative } from '../../../modules/unidesc-text';
 import { rgbaToGray, type Gray } from './geometry';
 
 /** Longest side, in pixels, that photos are reduced to before reading. Enough for every sheet layout. */
 const MAX_SIDE = 1600;
 
 function tempFile(ext: string) {
-  return new File(Paths.cache, `skora-${randomUUID()}.${ext}`);
+  return new File(Paths.cache, `unidesc-${randomUUID()}.${ext}`);
 }
 
 function drop(f: File) {

@@ -1,6 +1,6 @@
-"""Trains Skora's reader: a small model that reads one handwritten character from a script.
+"""Trains Unidesc's reader: a small model that reads one handwritten character from a script.
 
-  python tools/model/train.py --out modules/skora-text/android/src/main/assets/skora-reader.tflite \
+  python tools/model/train.py --out modules/unidesc-text/android/src/main/assets/unidesc-reader.tflite \
                               --report tools/model/report.json
 
 Classes: the digits 0-9 (to check question numbers), the answer letters A-E (capital and small
@@ -140,7 +140,7 @@ def build_model(n_classes: int):
 
 
 def metrics(probs: np.ndarray, y: np.ndarray) -> dict:
-    """Accuracy the way Skora uses the model."""
+    """Accuracy the way Unidesc uses the model."""
     out = {"all_classes": float((probs.argmax(1) == y).mean())}
     for name, allowed in (("letters_A_to_E", "ABCDE"), ("letters_A_to_D", "ABCD")):
         idx = [CLASSES.index(c) for c in allowed]
@@ -160,7 +160,7 @@ def metrics(probs: np.ndarray, y: np.ndarray) -> dict:
 
 
 def letter_mixups(probs: np.ndarray, y: np.ndarray, src: np.ndarray) -> dict:
-    """Which answer letters are misread, the way Skora reads an A-E exam: for each capital and
+    """Which answer letters are misread, the way Unidesc reads an A-E exam: for each capital and
     small letter, how often it is read right, and the most common mix-ups ("b read as D")."""
     idx = [CLASSES.index(c) for c in "ABCDE"]
     m = np.isin(y, idx)
@@ -193,7 +193,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--report", required=True)
     ap.add_argument("--info", help="a short summary for the app to show (src/lib/reader/modelInfo.json)")
-    ap.add_argument("--cache", default=os.path.expanduser("~/.cache/skora-emnist"))
+    ap.add_argument("--cache", default=os.path.expanduser("~/.cache/unidesc-emnist"))
     ap.add_argument("--fake", action="store_true", help="typed fonts instead of EMNIST, to test the code quickly")
     ap.add_argument("--per-class", type=int, default=14000)
     ap.add_argument("--test-per-class", type=int, default=1500)
@@ -256,7 +256,7 @@ def main():
     m["letters_A_to_E_detail"] = letter_mixups(probs, vy, vsrc)
 
     report = {
-        "model": "skora-reader",
+        "model": "unidesc-reader",
         "version": time.strftime("%Y%m%d%H%M", time.gmtime()),
         "classes": CLASSES,
         "input": [32, 32, 1],

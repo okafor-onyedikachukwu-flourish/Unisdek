@@ -1,4 +1,4 @@
-"""Make realistic test photos of filled Skora answer sheets, with the true answers saved alongside."""
+"""Make realistic test photos of filled Unidesc answer sheets, with the true answers saved alongside."""
 import json, random, sys, math
 import cv2, numpy as np
 

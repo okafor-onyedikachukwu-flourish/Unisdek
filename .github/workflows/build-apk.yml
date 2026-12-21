@@ -72,6 +72,6 @@ jobs:
           body: |
             **To install on an Android phone:** tap `unidesc-${{ github.run_number }}.apk` below, open the downloaded file and allow installing from your browser if Android asks.
 
-            This test build is signed with a development key. It installs over earlier Skora and Unidesc builds, keeping the scores on the phone.
+            This test build is signed with a development key. It installs over earlier Unidesc and Unidesc builds, keeping the scores on the phone.
 
             Built from ${{ github.sha }}.

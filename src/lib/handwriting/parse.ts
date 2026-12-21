@@ -12,7 +12,7 @@ import { CROSSED, OTHER, classIndex } from '../reader/classes';
 
 export type Letter = 'A' | 'B' | 'C' | 'D' | 'E';
 
-/** The shapes the text reader returns (see modules/skora-text). Boxes are [left, top, right, bottom] in pixels. */
+/** The shapes the text reader returns (see modules/unidesc-text). Boxes are [left, top, right, bottom] in pixels. */
 export type SymbolIn = { text: string; box: number[] };
 export type WordIn = { text: string; box: number[]; confidence?: number; symbols?: SymbolIn[] };
 export type LineIn = { text: string; box: number[]; confidence?: number; words: WordIn[] };

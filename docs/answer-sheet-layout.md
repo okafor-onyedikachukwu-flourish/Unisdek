@@ -1,4 +1,4 @@
-# Skora answer sheet, layout 1
+# Unidesc answer sheet, layout 1
 
 The printed sheet and the scanner must agree on where everything is. The source of truth is `src/lib/sheet/layout.ts`; this page explains it. Never change layout 1 in place: make layout 2 instead, so sheets that were already printed keep working.
 
@@ -12,7 +12,7 @@ All measurements are in **millimetres on an A4 page (210 × 297)**, origin top-l
 
 ## Boxes the student writes in
 
-Skora doesn't read these; they are for the teacher.
+Unidesc doesn't read these; they are for the teacher.
 
 | Box | x | y | width | height |
 | --- | --- | --- | --- | --- |
@@ -33,4 +33,4 @@ Skora doesn't read these; they are for the teacher.
 | Bubble pitch / diameter | 6.2 / 4.6 |
 | Gap between columns | 4 |
 
-Columns are centred in the usable width. A–D fits 5 columns (125 questions) and A–E fits 4 (100 questions), so every Skora exam (at most 100 questions) is **one page**. Question *i* (0-based) is in column ⌊i / 25⌋, row i mod 25; see `rowPosition` and `bubbleCentre`.
+Columns are centred in the usable width. A–D fits 5 columns (125 questions) and A–E fits 4 (100 questions), so every Unidesc exam (at most 100 questions) is **one page**. Question *i* (0-based) is in column ⌊i / 25⌋, row i mod 25; see `rowPosition` and `bubbleCentre`.

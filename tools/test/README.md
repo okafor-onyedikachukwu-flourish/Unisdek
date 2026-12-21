@@ -13,17 +13,17 @@
 
 ## Scanner
 
-Checks the on-phone sheet reader (`src/lib/scan`) against realistic photos of filled Skora sheets: skewed, small in the frame, upside down, sideways, uneven light, clutter on the table, faint marks, rubbed-out answers and double marks.
+Checks the on-phone sheet reader (`src/lib/scan`) against realistic photos of filled Unidesc sheets: skewed, small in the frame, upside down, sideways, uneven light, clutter on the table, faint marks, rubbed-out answers and double marks.
 
 ```bash
-mkdir -p /tmp/skora-sheet
+mkdir -p /tmp/unidesc-sheet
 # 1. Draw a sheet (100 questions, A–D) and turn it into a PNG
-deno run --sloppy-imports --allow-write tools/test/render_sheet.ts 100 4 /tmp/skora-sheet/base.svg
-rsvg-convert -d 200 -p 200 -b white -f png -o /tmp/skora-sheet/base.png /tmp/skora-sheet/base.svg
+deno run --sloppy-imports --allow-write tools/test/render_sheet.ts 100 4 /tmp/unidesc-sheet/base.svg
+rsvg-convert -d 200 -p 200 -b white -f png -o /tmp/unidesc-sheet/base.png /tmp/unidesc-sheet/base.svg
 # 2. Fill it in and photograph it five ways (W = photo width in pixels)
-W=1131 python3 tools/test/make_photos.py /tmp/skora-sheet/base.png /tmp/skora-sheet/ph 100 4 200
+W=1131 python3 tools/test/make_photos.py /tmp/unidesc-sheet/base.png /tmp/unidesc-sheet/ph 100 4 200
 # 3. Read the photos with the app's own code and compare with the true answers
-node tools/test/test_scan.mjs /tmp/skora-sheet/ph-manifest.json 100 4
+node tools/test/test_scan.mjs /tmp/unidesc-sheet/ph-manifest.json 100 4
 ```
 
 Needs Deno, Node, Python 3 with OpenCV and NumPy, and `rsvg-convert`.

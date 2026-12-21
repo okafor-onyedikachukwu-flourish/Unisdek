@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { MIGRATE_1_TO_2, MIGRATE_2_TO_3, SCHEMA } from './schema';
 
 /** Unidesc's one database file, in the app's private SQLite folder. */
+// The file keeps its first name (the app was called Skora): renaming it would lose every saved score.
 export const DB_NAME = 'skora.db';
 
 /** The newest schema version this build of the app knows. */

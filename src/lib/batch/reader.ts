@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { File } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { readText } from '../../../modules/skora-text';
+import { readText } from '../../../modules/unidesc-text';
 import {
   claimNext,
   geminiUnavailable,

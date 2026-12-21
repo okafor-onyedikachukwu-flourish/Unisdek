@@ -15,7 +15,7 @@ import { pendingFromPile, pilesChanged } from '../../../lib/batch/reader';
 import { AlreadySaved, knownNames, recentSubjects, saveScript, suggestNames, type Chosen } from '../../../lib/db/scripts';
 import { boxFields, type ReadFields } from '../../../lib/handwriting/parse';
 import { matchNames, matchOption, sureMatch, type NameMatch } from '../../../lib/nameMatch';
-import { readText } from '../../../../modules/skora-text';
+import { readText } from '../../../../modules/unidesc-text';
 import { friendlyError } from '../../../lib/errors';
 import { formatMarks, lettersFor, today } from '../../../lib/exams';
 import { askGemini, readByOf } from '../../../lib/handwriting/script';

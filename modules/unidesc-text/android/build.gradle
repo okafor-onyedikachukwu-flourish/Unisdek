@@ -3,11 +3,11 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 
-group = 'com.skora.app'
+group = 'com.unidesc.app'
 version = '1.0.0'
 
 android {
-  namespace "expo.modules.skoratext"
+  namespace "expo.modules.unidesctext"
   defaultConfig {
     versionCode 1
     versionName "1.0.0"
@@ -17,6 +17,6 @@ android {
 dependencies {
   // ML Kit's Latin text recogniser with the model inside the app, so it works offline from the first scan.
   implementation 'com.google.mlkit:text-recognition:16.0.1'
-  // LiteRT (formerly TensorFlow Lite) runs Skora's own reader model, assets/skora-reader.tflite.
+  // LiteRT (formerly TensorFlow Lite) runs Unidesc's own reader model, assets/unidesc-reader.tflite.
   implementation 'com.google.ai.edge.litert:litert:1.4.2'
 }

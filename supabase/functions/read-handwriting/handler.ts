@@ -1,5 +1,5 @@
 // read-handwriting/handler.ts: the request logic, kept apart from start-up so it can be tested.
-// read-handwriting: Skora's second reader for handwritten answer scripts.
+// read-handwriting: Unidesc's second reader for handwritten answer scripts.
 //
 // The phone calls this only when ML Kit could not read a script clearly
 // and Gemini is on in Settings. It sends one to four photos of the script;
@@ -33,8 +33,8 @@
 //   GEMINI_MODELS           optional, models to try, comma-separated; default
 //                           gemini-3.5-flash-lite,gemini-3.6-flash,gemini-3.8-flash
 //   GEMINI_MODEL            optional, one model to try before those
-//   SKORA_PER_PHONE_DAILY   optional, default 100 requests per phone a day
-//   SKORA_ALL_PHONES_DAILY  optional, default 200 requests a day for all
+//   UNIDESC_PER_PHONE_DAILY   optional, default 100 requests per phone a day
+//   UNIDESC_ALL_PHONES_DAILY  optional, default 200 requests a day for all
 //                           phones; keep it under the free daily limit
 //                           Google AI Studio shows for the model
 
@@ -236,7 +236,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   const key = req.headers.get("apikey") ?? "";
   if (!key || !allowedKeys(deps.env).includes(key)) {
-    return fail(401, "unauthorized", "This request did not come from the Skora app.");
+    return fail(401, "unauthorized", "This request did not come from the Unidesc app.");
   }
 
   let body: unknown;
@@ -251,14 +251,14 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   const apiKey = deps.env("GEMINI_API_KEY");
   if (!apiKey) return fail(503, "not_set_up", "Gemini is not set up yet. Fix the unclear answers by hand for now.");
 
-  const perPhone = toInt(deps.env("SKORA_PER_PHONE_DAILY"), 100);
-  const allPhones = toInt(deps.env("SKORA_ALL_PHONES_DAILY"), 200);
+  const perPhone = toInt(deps.env("UNIDESC_PER_PHONE_DAILY") ?? deps.env("SKORA_PER_PHONE_DAILY"), 100);
+  const allPhones = toInt(deps.env("UNIDESC_ALL_PHONES_DAILY") ?? deps.env("SKORA_ALL_PHONES_DAILY"), 200);
   let allowed: boolean;
   try {
     allowed = await deps.takeRequest(job.deviceId, perPhone, allPhones);
   } catch (e) {
     console.error("take_gemini_request failed", e);
-    return fail(503, "gemini_busy", "Skora could not check today's limit. Try again later.");
+    return fail(503, "gemini_busy", "Unidesc could not check today's limit. Try again later.");
   }
   if (!allowed) {
     return fail(429, "limit_reached", "Today's Gemini limit is used up. Fix the unclear answers by hand, or try again tomorrow.");

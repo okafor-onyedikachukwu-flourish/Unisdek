@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
-import { classifyFile, grayImage, hasReader } from '../../../modules/skora-text';
+import { classifyFile, grayImage, hasReader } from '../../../modules/unidesc-text';
 import { READER_CLASSES } from './classes';
 import { normalizeInto, SIZE, type GrayImage } from './normalize';
 
@@ -19,7 +19,7 @@ function drop(f: File) {
 
 /** A page photo (JPEG) as greyscale pixels, for cutting characters out of it. */
 export async function loadGray(uri: string): Promise<GrayImage | null> {
-  const raw = new File(Paths.cache, `skora-${randomUUID()}.gray`);
+  const raw = new File(Paths.cache, `unidesc-${randomUUID()}.gray`);
   try {
     const size = await grayImage(uri, raw.uri);
     if (!size) return null;
@@ -49,7 +49,7 @@ export async function classifyBoxes(page: GrayImage, boxes: number[][]): Promise
   });
   // The model takes 0 (paper) to 255 (ink), like its training examples.
   for (let i = 0; i < input.length; i++) input[i] *= 255;
-  const file = new File(Paths.cache, `skora-${randomUUID()}.f32`);
+  const file = new File(Paths.cache, `unidesc-${randomUUID()}.f32`);
   try {
     await file.write(new Uint8Array(input.buffer));
     const out = await classifyFile(file.uri, boxes.length);

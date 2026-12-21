@@ -1,4 +1,4 @@
-"""The one way Skora turns a cut-out of handwriting into the model's 32 x 32 input.
+"""The one way Unidesc turns a cut-out of handwriting into the model's 32 x 32 input.
 
 The phone does exactly the same in src/lib/reader/normalize.ts; tools/test/normalize_test
 checks the two agree. Change both together, then train again.

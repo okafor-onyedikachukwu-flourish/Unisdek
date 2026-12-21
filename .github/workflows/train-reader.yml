@@ -1,6 +1,6 @@
-# Trains Skora's own reader model (tools/model/train.py) on GitHub's servers and, if it passes
+# Trains Unidesc's own reader model (tools/model/train.py) on GitHub's servers and, if it passes
 # the accuracy bar on characters it never saw, saves it into the app:
-#   modules/skora-text/android/src/main/assets/skora-reader.tflite
+#   modules/unidesc-text/android/src/main/assets/unidesc-reader.tflite
 #   tools/model/report.json (how well it read the test characters)
 #   src/lib/reader/modelInfo.json (the short version the app shows in Settings)
 # Runs only when started by hand: Actions → Train reader model → Run workflow.
@@ -41,7 +41,7 @@ jobs:
         id: emnist
         uses: actions/cache/restore@v4
         with:
-          path: ~/.cache/skora-emnist
+          path: ~/.cache/unidesc-emnist
           key: emnist-byclass-v2
 
       - name: Install
@@ -49,19 +49,19 @@ jobs:
 
       - name: Download EMNIST (only the first time)
         if: steps.emnist.outputs.cache-hit != 'true'
-        run: python -c "import sys; sys.path.insert(0, 'tools/model'); import emnist, os; emnist.ensure(os.path.expanduser('~/.cache/skora-emnist'))"
+        run: python -c "import sys; sys.path.insert(0, 'tools/model'); import emnist, os; emnist.ensure(os.path.expanduser('~/.cache/unidesc-emnist'))"
 
       - name: Keep the EMNIST download for next time
         if: steps.emnist.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: ~/.cache/skora-emnist
+          path: ~/.cache/unidesc-emnist
           key: emnist-byclass-v2
 
       - name: Train and test
         run: |
           python tools/model/train.py \
-            --out modules/skora-text/android/src/main/assets/skora-reader.tflite \
+            --out modules/unidesc-text/android/src/main/assets/unidesc-reader.tflite \
             --report tools/model/report.json \
             --info src/lib/reader/modelInfo.json \
             --epochs "${{ inputs.epochs }}" \
@@ -75,7 +75,7 @@ jobs:
           import json
           r = json.load(open("tools/model/report.json"))
           t = r["test"]
-          print("## Skora reader model")
+          print("## Unidesc reader model")
           print(f"Passed the bar: **{'yes' if r['passed'] else 'no'}**  ")
           print(f"Letters A–E: **{t['letters_A_to_E']:.2%}** · A–D: **{t['letters_A_to_D']:.2%}** · digits: **{t['digits']:.2%}**  ")
           print(f"When it is sure ({t['letters_sure_share']:.0%} of letters): right {t['letters_when_sure']:.2%}  ")
@@ -96,17 +96,17 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add modules/skora-text/android/src/main/assets/skora-reader.tflite tools/model/report.json src/lib/reader/modelInfo.json
+          git add modules/unidesc-text/android/src/main/assets/unidesc-reader.tflite tools/model/report.json src/lib/reader/modelInfo.json
           LETTERS=$(python -c "import json; print(f\"{json.load(open('tools/model/report.json'))['test']['letters_A_to_E']:.1%}\")")
-          git commit -m "Train Skora's reader model (letters A-E ${LETTERS} on unseen test characters)"
+          git commit -m "Train Unidesc's reader model (letters A-E ${LETTERS} on unseen test characters)"
           git pull --rebase origin main
           git push origin HEAD:main
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: skora-reader
+          name: unidesc-reader
           path: |
             tools/model/report.json
-            modules/skora-text/android/src/main/assets/skora-reader.tflite
+            modules/unidesc-text/android/src/main/assets/unidesc-reader.tflite
           if-no-files-found: ignore

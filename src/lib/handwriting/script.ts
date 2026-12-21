@@ -2,7 +2,7 @@ import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { canReadText, readText } from '../../../modules/skora-text';
+import { canReadText, readText } from '../../../modules/unidesc-text';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '../config';
 import { getExam } from '../db/exams';
 import { listQueue, removeFromQueue, setGeminiFailed, setGeminiRead, type QueueEntry } from '../db/queue';

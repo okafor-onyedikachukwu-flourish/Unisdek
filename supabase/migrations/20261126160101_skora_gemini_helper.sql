@@ -1,7 +1,7 @@
 -- =====================================================================
--- Skora · Supabase (project "Zelvo")
+-- Unidesc · Supabase (project "Zelvo")
 --
--- Skora keeps all its data on the teacher's phone, with no log-in.
+-- Unidesc keeps all its data on the teacher's phone, with no log-in.
 -- Supabase is used for one job only: the read-handwriting Edge
 -- Function passes unclear handwriting to Gemini, so the Gemini key
 -- never sits inside the APK. This file:
@@ -147,7 +147,7 @@ grant execute on function public.take_gemini_request(text, integer, integer) to 
 
 
 -- After running:
---   * Storage still has the old, empty "scripts" bucket. Skora does not
+--   * Storage still has the old, empty "scripts" bucket. Unidesc does not
 --     use it; delete it in Storage if you like (SQL cannot delete it).
---   * Old test sign-ups stay under Authentication > Users. Skora has no
+--   * Old test sign-ups stay under Authentication > Users. Unidesc has no
 --     log-in, so you can delete them there.

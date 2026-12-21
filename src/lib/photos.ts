@@ -81,7 +81,7 @@ export const PHOTOS = {
     alt: 'A pencil holder on a stack of books',
     by: 'Debby Hudson',
     page: 'https://unsplash.com/photos/white-ceramic-pencil-organizer-on-top-of-stack-of-books-ERb-JXVwAfo',
-    tint: '#ECEBFF',
+    tint: '#E7EDF3',
   },
 } satisfies Record<string, Photo>;
 

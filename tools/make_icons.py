@@ -1,6 +1,6 @@
 """Makes every Unidesc icon from its shield, drawn after the UNSSN crest (tools/shield.py): green
-bands on a white shield with a gold cup in the middle, and the motto on a ribbon for the big
-version.
+bands on a white shield with a gold cup in the middle, and the motto "Excellence through Honest
+Labour" on a ribbon under it.
 
 Run from the repo root:  python3 tools/make_icons.py   (needs: rsvg-convert, pip install pillow)
 """
@@ -35,19 +35,20 @@ def on(svg: str, size: int, frac: float, background=WHITE) -> Image.Image:
 
 def main():
     shield.main("assets")
-    s, motto, mono = "assets/unidesc-shield.svg", "assets/unidesc-shield-motto.svg", "assets/unidesc-shield-mono.svg"
-    on(s, 1024, 0.80).convert("RGB").save("assets/icon.png")
+    # The icon is the shield with the motto on its ribbon; the one-colour Android version is the shield alone.
+    icon, mono = "assets/unidesc-shield-motto.svg", "assets/unidesc-shield-mono.svg"
+    on(icon, 1024, 0.86).convert("RGB").save("assets/icon.png")
     Image.new("RGB", (512, 512), WHITE[:3]).save("assets/android-icon-background.png")
-    on(s, 512, 0.48, CLEAR).save("assets/android-icon-foreground.png")  # inside the round safe zone
+    on(icon, 512, 0.58, CLEAR).save("assets/android-icon-foreground.png")  # inside the round safe zone
     on(mono, 432, 0.48, CLEAR).save("assets/android-icon-monochrome.png")
-    on(motto, 1024, 0.96, CLEAR).save("assets/splash-icon.png")  # the big version, with the motto
-    on(s, 48, 0.96, CLEAR).save("assets/favicon.png")
-    on(s, 256, 0.84).convert("RGB").save("assets/mark.png")  # beside the name inside the app
+    on(icon, 1024, 0.96, CLEAR).save("assets/splash-icon.png")
+    on(icon, 48, 0.98, CLEAR).save("assets/favicon.png")
+    on(icon, 256, 0.92).convert("RGB").save("assets/mark.png")  # beside the name inside the app
     os.makedirs("public/icons", exist_ok=True)  # the web version (PWA)
-    on(s, 192, 0.84).convert("RGB").save("public/icons/icon-192.png")
-    on(s, 512, 0.84).convert("RGB").save("public/icons/icon-512.png")
-    on(s, 512, 0.60).convert("RGB").save("public/icons/maskable-512.png")  # inside the round safe zone
-    on(s, 180, 0.80).convert("RGB").save("public/icons/apple-touch-icon.png")
+    on(icon, 192, 0.90).convert("RGB").save("public/icons/icon-192.png")
+    on(icon, 512, 0.90).convert("RGB").save("public/icons/icon-512.png")
+    on(icon, 512, 0.70).convert("RGB").save("public/icons/maskable-512.png")  # inside the round safe zone
+    on(icon, 180, 0.86).convert("RGB").save("public/icons/apple-touch-icon.png")
 
 
 if __name__ == "__main__":

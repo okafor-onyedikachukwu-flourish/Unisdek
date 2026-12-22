@@ -142,7 +142,7 @@ export function PhotoStrip({ photo, height = 150, style }: { photo: PhotoInfo; h
   return <Photo photo={photo} width={360} style={[{ height, borderRadius: radius.xl }, style]} />;
 }
 
-/** Unidesc's shield on white, drawn after the UNSSN crest: the app icon (made by tools/make_icons.py). */
+/** Unidesc's shield and motto on white, drawn after the UNSSN crest: the app icon (made by tools/make_icons.py). */
 export function UnidescMark({ size = 40 }: { size?: number }) {
   return (
     <Image

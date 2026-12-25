@@ -493,16 +493,16 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
                 <Text style={{ color: colors.text, fontWeight: '700' }}>{`This script: ${openItem.pages} ${openItem.pages === 1 ? 'page' : 'pages'}`}</Text>
                 <Text style={{ color: colors.text, marginTop: 2 }}>
                   {openItem.pages < MAX_PAGES
-                    ? 'More pages of the same script? Tap Add a page. Otherwise photograph the next script with the big button.'
+                    ? 'Answers on another page too? Tap Next page. Otherwise photograph the next script with the big button.'
                     : 'That is the most pages for one script. Photograph the next script.'}
                 </Text>
                 {openItem.pages < MAX_PAGES ? (
-                  <Button small icon="add" title="Add a page to this script" onPress={() => snapPile(true)} disabled={taking} style={{ marginTop: space.sm, alignSelf: 'flex-start' }} />
+                  <Button small icon="add" title="Next page of this script" onPress={() => snapPile(true)} disabled={taking} style={{ marginTop: space.sm, alignSelf: 'flex-start' }} />
                 ) : null}
               </>
             ) : (
               <Text style={{ color: colors.text }}>
-                Photograph each student&apos;s answers flat and close. Unidesc reads them while you go on. A script can have up to {MAX_PAGES} pages.
+                Photograph each student&apos;s answers flat and close. Unidesc reads them while you go on. If a script runs onto more pages, tap Next page after its first page (up to {MAX_PAGES} pages).
               </Text>
             )}
           </View>
@@ -524,9 +524,16 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
               ))}
             </ScrollView>
             <Text style={{ color: colors.muted, fontSize: 13, marginBottom: space.sm }}>
-              {pages.length < MAX_PAGES ? 'Photograph the next page of the same script, or read it now.' : 'That is the most pages for one script.'}
+              {pages.length < MAX_PAGES
+                ? `Answers on another page too? Tap Next page (up to ${MAX_PAGES} pages). Otherwise read the script now.`
+                : 'That is the most pages for one script.'}
             </Text>
-            <Button title="Read script" icon="checkmark" onPress={readNow} />
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              {pages.length < MAX_PAGES ? (
+                <Button variant="secondary" icon="add" title="Next page" onPress={capture} disabled={busy !== null || !ready} style={{ flex: 1 }} />
+              ) : null}
+              <Button title="Read script" icon="checkmark" onPress={readNow} style={{ flex: 1 }} />
+            </View>
           </View>
         ) : !notice ? (
           <View style={[styles.card, { backgroundColor: 'rgba(255,255,255,0.92)' }]}>
@@ -538,7 +545,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
               <>
                 <Text style={{ color: colors.text }}>
                   Photograph the student&apos;s answers flat, in good light, close enough to read. Answers should be written as a number and a
-                  letter, like 1. B. A script can have up to {MAX_PAGES} pages.
+                  letter, like 1. B. If the answers run onto more pages, tap Next page after the first one (up to {MAX_PAGES} pages).
                 </Text>
                 {canUseScanner ? (
                   <Button small variant="secondary" icon="document-outline" title="Use the page scanner" onPress={pageScanner} style={{ marginTop: space.sm, alignSelf: 'flex-start' }} />

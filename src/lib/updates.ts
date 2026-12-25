@@ -4,8 +4,12 @@ import { getContentUriAsync } from 'expo-file-system/legacy';
 import * as IntentLauncher from 'expo-intent-launcher';
 import { Platform } from 'react-native';
 
-/** New builds are published as GitHub Releases named "build-<number>" with the APK attached. */
-const RELEASES = 'https://api.github.com/repos/okafor-onyedikachukwu-flourish/Unidesc/releases/latest';
+/**
+ * New builds are published as GitHub Releases named "build-<number>" with the APK attached, in the
+ * public project unidesc-releases (it holds only APKs, no code). The Unidesc project itself is
+ * private, so the app can't read its releases. See docs/updates.md.
+ */
+const RELEASES = 'https://api.github.com/repos/okafor-onyedikachukwu-flourish/unidesc-releases/releases/latest';
 
 export type AvailableUpdate = { build: number; url: string; sizeMb: number };
 

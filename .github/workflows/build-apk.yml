@@ -75,3 +75,19 @@ jobs:
             This test build is signed with a development key. It installs over earlier Unidesc builds (including the ones called Skora), keeping the scores on the phone.
 
             Built from ${{ github.sha }}.
+
+      # The app checks the public project unidesc-releases for new builds and updates with one tap
+      # (see docs/updates.md). This needs the RELEASES_TOKEN secret; without it the build still works.
+      - name: Publish for one-tap updates in the app
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::RELEASES_TOKEN is not set, so phones can't update themselves to this build. See docs/updates.md."
+            exit 0
+          fi
+          gh release create "build-${{ github.run_number }}" "unidesc-${{ github.run_number }}.apk" \
+            --repo okafor-onyedikachukwu-flourish/unidesc-releases \
+            --title "Unidesc build ${{ github.run_number }}" \
+            --latest \
+            --notes "Unidesc build ${{ github.run_number }}. Phones with Unidesc find this update by themselves: open the app and tap Update now. To install by hand, download unidesc-${{ github.run_number }}.apk below; it installs over the old app and keeps the scores on the phone."

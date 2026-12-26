@@ -1,4 +1,4 @@
-# Unidesc's reader model
+# Unisdek's reader model
 
 A small model (about 500 KB) that reads one handwritten character from an answer script, on the
 phone and without internet. It reads the digits 0–9 and the letters A–E (capital or small), and

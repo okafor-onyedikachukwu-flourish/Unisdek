@@ -55,7 +55,7 @@ export function pageSvg(exam: SheetExam, standalone = true): string {
   const marks = `${exam.questionCount} ${exam.questionCount === 1 ? 'question' : 'questions'}  ·  options ${letters[0]}–${letters[letters.length - 1]}${
     exam.totalMarks > 0 ? `  ·  ${formatMark(exam.totalMarks)} in all` : ''
   }`;
-  out.push(text(27, 14.6, clip(`UNIDESC ANSWER SHEET${by ? `  ·  ${by}` : ''}`, 90), 2.7, MUTED, 'bold', 'start', 0.25));
+  out.push(text(27, 14.6, clip(`UNISDEK ANSWER SHEET${by ? `  ·  ${by}` : ''}`, 90), 2.7, MUTED, 'bold', 'start', 0.25));
   out.push(text(20, 25, clip(exam.title, 60), 5.6, INK, 'bold'));
   out.push(text(20, 32.5, clip(exam.classNames, 90), 3.6, INK));
   out.push(text(20, 39, marks, 3.1, MUTED));
@@ -104,7 +104,7 @@ export function pageSvg(exam: SheetExam, standalone = true): string {
   }
 
   // Footer.
-  out.push(text(20, 277.5, 'Unidesc  ·  layout 1', 2.4, FAINT));
+  out.push(text(20, 277.5, 'Unisdek  ·  layout 1', 2.4, FAINT));
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PAGE.width} ${PAGE.height}" width="210mm" height="297mm" font-family="${FONT}"><rect width="${PAGE.width}" height="${PAGE.height}" fill="#fff"/>${out.join('')}</svg>`;
 }

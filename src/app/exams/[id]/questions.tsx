@@ -66,7 +66,7 @@ export default function QuestionReport() {
         <EmptyState
           icon="list-outline"
           title="No scripts saved yet"
-          text={`Save some of ${className ?? 'the class'}'s scripts. Unidesc then shows what they chose for every question.`}
+          text={`Save some of ${className ?? 'the class'}'s scripts. Unisdek then shows what they chose for every question.`}
         />
       </Screen>
     );

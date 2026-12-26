@@ -1,2 +1,2 @@
-// Unidesc starts here.
+// Unisdek starts here.
 import 'expo-router/entry';

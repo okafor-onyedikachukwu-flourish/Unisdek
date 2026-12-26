@@ -1,4 +1,4 @@
-// Checks when Unidesc saves a pile script by itself (src/lib/batch/decide.ts).
+// Checks when Unisdek saves a pile script by itself (src/lib/batch/decide.ts).
 // Run: deno test --sloppy-imports tools/test/pile_test.ts
 import { decide } from "../../src/lib/batch/decide.ts";
 import type { ReadAnswer } from "../../src/lib/scan/answers.ts";
@@ -26,16 +26,16 @@ Deno.test("saves when every answer is clear and the name clearly matches", () =>
 Deno.test("keeps it for the teacher when an answer is unclear, with the name filled in", () => {
   eq(decide({ ...base, answers: [clear("A"), unsure("B"), unsure(null)], nameRead: "Chidi Okeke" }), { save: false, note: "2 answers to check.", name: "Chidi Okeke" }, "two unsure");
   eq(decide({ ...base, answers: [unsure(null)], nameRead: "" }), { save: false, note: "1 answer to check.", name: null }, "one unsure");
-  eq(decide({ ...base, answers: [], nameRead: "Chidi Okeke" }), { save: false, note: "Unidesc found no answers on this script.", name: "Chidi Okeke" }, "no answers");
+  eq(decide({ ...base, answers: [], nameRead: "Chidi Okeke" }), { save: false, note: "Unisdek found no answers on this script.", name: "Chidi Okeke" }, "no answers");
 });
 
 Deno.test("keeps it when the name is missing, unclear, or from another class", () => {
-  eq(decide({ ...base, answers: [clear("A")], nameRead: null }), { save: false, note: "Unidesc could not read the name.", name: null }, "no name");
+  eq(decide({ ...base, answers: [clear("A")], nameRead: null }), { save: false, note: "Unisdek could not read the name.", name: null }, "no name");
   eq(decide({ ...base, answers: [clear("A")], nameRead: "Emeka Nwosu" }), { save: false, note: 'The name reads "Emeka Nwosu". Pick the student.', name: null }, "other class");
   eq(decide({ ...base, answers: [clear("A")], nameRead: "Obi" }).save, false, "only a surname shared by two students");
   eq(
     decide({ ...base, classId: 3, answers: [clear("A")], nameRead: "Ngozi Eze" }),
-    { save: false, note: `The name reads "Ngozi Eze". Add this class's list of names, and Unidesc can fill in names by itself.`, name: null },
+    { save: false, note: `The name reads "Ngozi Eze". Add this class's list of names, and Unisdek can fill in names by itself.`, name: null },
     "no class list",
   );
 });

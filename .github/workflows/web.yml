@@ -1,4 +1,4 @@
-# Builds the Unidesc web app (PWA) for GitHub Pages:
+# Builds the Unisdek web app (PWA) for GitHub Pages:
 #   https://okafor-onyedikachukwu-flourish.github.io/unidesc/
 # Only by hand (Actions > Web app on GitHub Pages > Run workflow). GitHub Pages on a free account
 # needs the repository to be public, so the web app is hosted on Vercel instead (vercel.json),

@@ -35,13 +35,13 @@ class GrayImageException(message: String) : CodedException(message, null)
 class ReaderException(message: String) : CodedException(message, null)
 
 /**
- * Unidesc's own native helpers:
+ * Unisdek's own native helpers:
  * - readTextAsync: reads the writing on a photo with ML Kit, on the phone and without internet.
  *   Returns every line with its box (left, top, right, bottom in pixels), ML Kit's confidence
  *   from 0 to 1, and the words in it, so the app can find answers such as "12. B".
  * - grayImageAsync / saveGrayJpegAsync: turn a photo into greyscale pixels and back into a JPEG,
  *   much faster than doing it in JavaScript. The pixels pass through a file (one byte each).
- * - hasReaderAsync / classifyAsync: Unidesc's own model (assets/unidesc-reader.tflite, trained by
+ * - hasReaderAsync / classifyAsync: Unisdek's own model (assets/unidesc-reader.tflite, trained by
  *   tools/model/train.py) reads cut-outs of single handwritten characters. The app prepares the
  *   32 x 32 inputs (src/lib/reader/normalize.ts) and passes them through a file as float32.
  */
@@ -124,7 +124,7 @@ class UnidescTextModule : Module() {
       outUri
     }
 
-    // True when the app has Unidesc's own reader model.
+    // True when the app has Unisdek's own reader model.
     AsyncFunction("hasReaderAsync") Coroutine { ->
       readerModel() != null
     }
@@ -132,7 +132,7 @@ class UnidescTextModule : Module() {
     // Reads `count` inputs (count x 32 x 32 float32, little-endian) from inputUri and returns the
     // model's probabilities, `classes` numbers per input, one input after another.
     AsyncFunction("classifyAsync") Coroutine { inputUri: String, count: Int ->
-      val model = readerModel() ?: throw ReaderException("Unidesc's reader model is not in this app")
+      val model = readerModel() ?: throw ReaderException("Unisdek's reader model is not in this app")
       val bytes = File(pathOf(inputUri)).readBytes()
       if (count <= 0 || bytes.size != count * INPUT_SIZE * INPUT_SIZE * 4) {
         throw ReaderException("Expected $count inputs, found ${bytes.size} bytes")

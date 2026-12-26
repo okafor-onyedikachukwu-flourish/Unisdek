@@ -13,7 +13,7 @@ import { writeSettings } from './settings';
 
 /** Every SQLite file starts with these 16 bytes. */
 const SQLITE_HEADER = 'SQLite format 3\u0000';
-const NOT_A_BACKUP = "That file isn't a Unidesc backup. Pick the file that starts with unidesc-backup (or skora-backup, from before).";
+const NOT_A_BACKUP = "That file isn't a Unisdek backup. Pick the file that starts with unisdek-backup (or unidesc-backup or skora-backup, from before).";
 
 function stamp(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, '0');
@@ -23,10 +23,10 @@ function stamp(d = new Date()) {
 export async function backUp(db: SQLiteDatabase): Promise<void> {
   await writeSettings(db, { lastBackupAt: new Date().toISOString() });
   const bytes = await db.serializeAsync();
-  const file = new File(Paths.cache, `unidesc-backup-${stamp()}.db`);
+  const file = new File(Paths.cache, `unisdek-backup-${stamp()}.db`);
   if (file.exists) file.delete();
   file.writeSync(bytes);
-  await shareFile(file, { mimeType: 'application/octet-stream', dialogTitle: 'Save your Unidesc backup' });
+  await shareFile(file, { mimeType: 'application/octet-stream', dialogTitle: 'Save your Unisdek backup' });
 }
 
 export type RestoreCheck = { file: File; bytes: Uint8Array; exams: number; scripts: number; classes: number };
@@ -59,6 +59,6 @@ export async function restore(db: SQLiteDatabase, backup: RestoreCheck): Promise
   } finally {
     await picked.closeAsync();
   }
-  // A backup from an older version of Unidesc is brought up to date here.
+  // A backup from an older version of Unisdek is brought up to date here.
   await prepareDatabase(db);
 }

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Unidesc",
-    "slug": "unidesc",
-    "scheme": "unidesc",
+    "name": "Unisdek",
+    "slug": "unisdek",
+    "scheme": "unisdek",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -31,8 +31,8 @@
       "favicon": "./assets/favicon.png",
       "output": "single",
       "bundler": "metro",
-      "name": "Unidesc",
-      "shortName": "Unidesc",
+      "name": "Unisdek",
+      "shortName": "Unisdek",
       "themeColor": "#0B6B3A",
       "backgroundColor": "#FFFFFF"
     },
@@ -41,7 +41,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Unidesc uses the camera to photograph answer scripts.",
+          "cameraPermission": "Unisdek uses the camera to photograph answer scripts.",
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "barcodeScannerEnabled": false
@@ -50,7 +50,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Unidesc opens the photos of answer scripts that you choose.",
+          "photosPermission": "Unisdek opens the photos of answer scripts that you choose.",
           "microphonePermission": false
         }
       ],

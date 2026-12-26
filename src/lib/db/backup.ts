@@ -14,11 +14,11 @@ function stamp(d = new Date()) {
 }
 
 /**
- * Copies all of Unidesc's data into one file and opens the share sheet,
+ * Copies all of Unisdek's data into one file and opens the share sheet,
  * so the teacher can keep it in Google Drive, send it on WhatsApp, and so on.
  */
 export async function backUp(db: SQLiteDatabase): Promise<void> {
-  const name = `unidesc-backup-${stamp()}.db`;
+  const name = `unisdek-backup-${stamp()}.db`;
   const old = new File(Paths.cache, name);
   if (old.exists) old.delete();
 
@@ -31,12 +31,12 @@ export async function backUp(db: SQLiteDatabase): Promise<void> {
 
   const file = new File(Paths.cache, name);
   await writeSettings(db, { lastBackupAt: new Date().toISOString() });
-  await shareFile(file, { mimeType: 'application/octet-stream', dialogTitle: 'Save your Unidesc backup' });
+  await shareFile(file, { mimeType: 'application/octet-stream', dialogTitle: 'Save your Unisdek backup' });
 }
 
 export type RestoreCheck = { file: File; exams: number; scripts: number; classes: number };
 
-/** Lets the teacher pick a backup file and checks it is a Unidesc backup. Returns null if she cancels. */
+/** Lets the teacher pick a backup file and checks it is a Unisdek backup. Returns null if she cancels. */
 export async function pickBackup(): Promise<RestoreCheck | null> {
   const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
   if (res.canceled) return null;
@@ -44,7 +44,7 @@ export async function pickBackup(): Promise<RestoreCheck | null> {
 
   const head = (await file.bytes()).slice(0, 16);
   if (String.fromCharCode(...head) !== SQLITE_HEADER) {
-    throw new Error("That file isn't a Unidesc backup. Pick the file that starts with unidesc-backup (or skora-backup, from before).");
+    throw new Error("That file isn't a Unisdek backup. Pick the file that starts with unisdek-backup (or unidesc-backup or skora-backup, from before).");
   }
 
   const picked = await openDatabaseAsync(file.name, { useNewConnection: true }, file.parentDirectory.uri);
@@ -52,7 +52,7 @@ export async function pickBackup(): Promise<RestoreCheck | null> {
     const tables = await picked.getAllAsync<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('settings', 'classes', 'exams', 'saved_scripts')",
     );
-    if (tables.length < 4) throw new Error("That file isn't a Unidesc backup. Pick the file that starts with unidesc-backup (or skora-backup, from before).");
+    if (tables.length < 4) throw new Error("That file isn't a Unisdek backup. Pick the file that starts with unisdek-backup (or unidesc-backup or skora-backup, from before).");
     const count = async (table: string) =>
       (await picked.getFirstAsync<{ n: number }>(`SELECT count(*) AS n FROM ${table}`))?.n ?? 0;
     return { file, exams: await count('exams'), scripts: await count('saved_scripts'), classes: await count('classes') };
@@ -69,6 +69,6 @@ export async function restore(db: SQLiteDatabase, backup: RestoreCheck): Promise
   } finally {
     await picked.closeAsync();
   }
-  // A backup from an older version of Unidesc is brought up to date here.
+  // A backup from an older version of Unisdek is brought up to date here.
   await prepareDatabase(db);
 }

@@ -85,7 +85,7 @@ export default function ExamDetail() {
         <StepRow
           title="Answer sheets"
           optional
-          note="Print Unidesc bubble sheets, or use any paper"
+          note="Print Unisdek bubble sheets, or use any paper"
           onPress={() => router.push({ pathname: '/exams/[id]/sheets', params })}
         />
       </Step>
@@ -100,7 +100,7 @@ export default function ExamDetail() {
             </View>
           ) : null}
           {!keyDone ? (
-            <Text style={[styles.stepNote, { color: colors.warning, marginTop: space.sm }]}>Finish the answer key first, so Unidesc can mark every question.</Text>
+            <Text style={[styles.stepNote, { color: colors.warning, marginTop: space.sm }]}>Finish the answer key first, so Unisdek can mark every question.</Text>
           ) : null}
           {piles.map((p) => (
             <Pressable

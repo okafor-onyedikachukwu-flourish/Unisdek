@@ -1,4 +1,4 @@
-# Trains Unidesc's own reader model (tools/model/train.py) on GitHub's servers and, if it passes
+# Trains Unisdek's own reader model (tools/model/train.py) on GitHub's servers and, if it passes
 # the accuracy bar on characters it never saw, saves it into the app:
 #   modules/unidesc-text/android/src/main/assets/unidesc-reader.tflite
 #   tools/model/report.json (how well it read the test characters)
@@ -75,7 +75,7 @@ jobs:
           import json
           r = json.load(open("tools/model/report.json"))
           t = r["test"]
-          print("## Unidesc reader model")
+          print("## Unisdek reader model")
           print(f"Passed the bar: **{'yes' if r['passed'] else 'no'}**  ")
           print(f"Letters A–E: **{t['letters_A_to_E']:.2%}** · A–D: **{t['letters_A_to_D']:.2%}** · digits: **{t['digits']:.2%}**  ")
           print(f"When it is sure ({t['letters_sure_share']:.0%} of letters): right {t['letters_when_sure']:.2%}  ")
@@ -98,7 +98,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add modules/unidesc-text/android/src/main/assets/unidesc-reader.tflite tools/model/report.json src/lib/reader/modelInfo.json
           LETTERS=$(python -c "import json; print(f\"{json.load(open('tools/model/report.json'))['test']['letters_A_to_E']:.1%}\")")
-          git commit -m "Train Unidesc's reader model (letters A-E ${LETTERS} on unseen test characters)"
+          git commit -m "Train Unisdek's reader model (letters A-E ${LETTERS} on unseen test characters)"
           git pull --rebase origin main
           git push origin HEAD:main
 

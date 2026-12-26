@@ -34,7 +34,7 @@ export default function Exams() {
     }),
     `exams:${passMark}`,
   );
-  // The count of scripts to check goes up as Unidesc reads a pile in the background.
+  // The count of scripts to check goes up as Unisdek reads a pile in the background.
   useEffect(() => watchPiles(reload), [reload]);
 
   if (loading) return <LoadingView />;
@@ -104,7 +104,7 @@ function ToCheck({ piles, queue }: { piles: { id: number; check: number }[]; que
         tone="warning"
         icon="alert-circle-outline"
         title={`${total} ${total === 1 ? 'script is' : 'scripts are'} waiting for you to check`}
-        text="Unidesc wasn't sure about something on them. Check and save them."
+        text="Unisdek wasn't sure about something on them. Check and save them."
         action={<Button small title="Check them" onPress={go} />}
       />
     </View>

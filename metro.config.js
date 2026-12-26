@@ -1,7 +1,7 @@
 // Metro (the app's bundler). Two additions for the web version (the PWA):
 // - expo-sqlite runs on the web as WebAssembly, so .wasm files are bundled, and it needs the
 //   COOP/COEP headers (the production host sets them too: see vercel.json).
-// - expo-file-system has no web version, so the web build uses Unidesc's own browser file store
+// - expo-file-system has no web version, so the web build uses Unisdek's own browser file store
 //   (src/web/fileSystem.ts), which keeps the same API.
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');

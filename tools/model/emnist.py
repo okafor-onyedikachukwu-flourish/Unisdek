@@ -1,4 +1,4 @@
-"""EMNIST handwritten characters (NIST), the starting point for Unidesc's reader model.
+"""EMNIST handwritten characters (NIST), the starting point for Unisdek's reader model.
 
 load() returns the 'byclass' split: 28 x 28 greyscale images (white writing on black, upright)
 and labels 0-9 = digits, 10-35 = A-Z, 36-61 = a-z. The four byclass files (about 200 MB) are
@@ -39,7 +39,7 @@ PARTS = {
     "test-labels-idx1": 116_323,
 }
 NAMES = [f"emnist-byclass-{part}-ubyte.gz" for part in PARTS]
-HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Unidesc-trainer/1.0 (+https://github.com/okafor-onyedikachukwu-flourish/Unidesc)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Unisdek-trainer/1.0 (+https://github.com/okafor-onyedikachukwu-flourish/Unidesc)"}
 
 
 def _fetch(url: str, path: str) -> None:

@@ -87,7 +87,7 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
     exam.classes.some((c) => c.id === defaults.classId) ? defaults.classId! : (exam.classes[0]?.id ?? 0),
   );
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  /** What Unidesc read from the script's name box or header, and the students it could be. */
+  /** What Unisdek read from the script's name box or header, and the students it could be. */
   const [fromScript, setFromScript] = useState<{ read: string; matches: NameMatch[]; filled: boolean } | null>(null);
   const typedName = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -95,7 +95,7 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
   const handwritten = pending.sheetType === 'handwritten';
 
   // Read the student's name (and class and subject) from the script, and fill in the form when
-  // it clearly matches a student Unidesc knows. Runs after the screen opens, so it never delays it.
+  // it clearly matches a student Unisdek knows. Runs after the screen opens, so it never delays it.
   useEffect(() => {
     let active = true;
     (async () => {
@@ -354,7 +354,7 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
           tone="info"
           icon="cloud-offline-outline"
           title="Gemini could not help this time"
-          text={`${gemini.message ?? 'No internet.'} Fix the highlighted answers yourself${canKeep ? ', try again, or keep this script for later: Unidesc asks Gemini again from the waiting list.' : ', or try again.'}`}
+          text={`${gemini.message ?? 'No internet.'} Fix the highlighted answers yourself${canKeep ? ', try again, or keep this script for later: Unisdek asks Gemini again from the waiting list.' : ', or try again.'}`}
           action={
             <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
               {pending.queueId === undefined ? <Button small variant="secondary" title="Try again" icon="refresh" onPress={askGeminiNow} /> : null}
@@ -377,13 +377,13 @@ function Result({ exam, keyRows, subjects, pending }: { exam: Exam; keyRows: Key
           </SectionTitle>
           <Text style={{ fontSize: 13, color: colors.muted, marginBottom: space.sm }}>
             {handwritten
-              ? `Look at the photo and tap the student's answer.${unsure.length > noGuess ? " Accept all keeps Unidesc's choices." : ''}`
-              : "Faint, rubbed-out or double marks. Look at the photo and tap the student's answer, or Accept all to keep Unidesc's choice."}
+              ? `Look at the photo and tap the student's answer.${unsure.length > noGuess ? " Accept all keeps Unisdek's choices." : ''}`
+              : "Faint, rubbed-out or double marks. Look at the photo and tap the student's answer, or Accept all to keep Unisdek's choice."}
           </Text>
           {unsure.map(({ e, i }) => (
             <Card key={i} style={{ marginBottom: space.sm, borderColor: colors.warning, borderWidth: 1 }}>
               <Text style={{ fontWeight: '700', color: colors.text }}>
-                Question {i + 1} · {e.chosen === null ? 'Not read' : `Unidesc read ${describeAnswer(e.chosen)}`}
+                Question {i + 1} · {e.chosen === null ? 'Not read' : `Unisdek read ${describeAnswer(e.chosen)}`}
               </Text>
               {e.note ? <Text style={{ fontSize: 13, color: colors.muted, marginTop: 2 }}>{e.note}</Text> : null}
               <View style={{ marginTop: space.sm }}>

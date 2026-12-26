@@ -142,8 +142,8 @@ export function PhotoStrip({ photo, height = 150, style }: { photo: PhotoInfo; h
   return <Photo photo={photo} width={360} style={[{ height, borderRadius: radius.xl }, style]} />;
 }
 
-/** Unidesc's shield and motto on white, drawn after the UNSSN crest: the app icon (made by tools/make_icons.py). */
-export function UnidescMark({ size = 40 }: { size?: number }) {
+/** Unisdek's shield and motto on white, drawn after the UNSSN crest: the app icon (made by tools/make_icons.py). */
+export function UnisdekMark({ size = 40 }: { size?: number }) {
   return (
     <Image
       source={require('../../assets/mark.png')}
@@ -157,8 +157,8 @@ export function UnidescMark({ size = 40 }: { size?: number }) {
 export function Logo({ size = 40, light }: { size?: number; light?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-      <UnidescMark size={size} />
-      <Text style={{ fontSize: size * 0.6, fontWeight: '800', color: light ? '#FFFFFF' : colors.text, letterSpacing: -0.5 }}>Unidesc</Text>
+      <UnisdekMark size={size} />
+      <Text style={{ fontSize: size * 0.6, fontWeight: '800', color: light ? '#FFFFFF' : colors.text, letterSpacing: -0.5 }}>Unisdek</Text>
     </View>
   );
 }

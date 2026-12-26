@@ -1,4 +1,4 @@
-// Unidesc app: send an unclear handwritten script to the read-handwriting
+// Unisdek app: send an unclear handwritten script to the read-handwriting
 // Edge Function, then combine Gemini's reading with the phone's.
 //
 // Photos go in as base64 JPEG. Shrink them first (about 1600 px on the

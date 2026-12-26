@@ -111,7 +111,7 @@ async function readNext(): Promise<boolean> {
     if (pages.length === 0 || !pages.every((p) => new File(p.uri).exists)) {
       await storeRead(c.db, item.id, 'check', { photos: item.photos, answers: null, note: 'The photo of this script is missing. Photograph it again.' });
     } else if (pile.sheetType === 'omr') {
-      await readUnidescSheet(c, pile, item);
+      await readUnisdekSheet(c, pile, item);
     } else {
       await readHandwritten(c, pile, item);
     }
@@ -121,7 +121,7 @@ async function readNext(): Promise<boolean> {
   return true;
 }
 
-async function readUnidescSheet(c: NonNullable<typeof ctx>, pile: Pile, item: PileScript) {
+async function readUnisdekSheet(c: NonNullable<typeof ctx>, pile: Pile, item: PileScript) {
   const raw = pagesOf(item.photos)[0];
   const g = await loadPhoto(raw.uri);
   const read = readSheet(g, { questionCount: pile.questionCount, optionCount: pile.optionCount });

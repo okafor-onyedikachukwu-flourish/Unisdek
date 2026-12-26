@@ -4,5 +4,5 @@ import { Button } from '../components/ui';
 
 /** The welcome page again, opened from Settings. */
 export default function About() {
-  return <Landing footer={<Button title="Back to Unidesc" icon="arrow-back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />} />;
+  return <Landing footer={<Button title="Back to Unisdek" icon="arrow-back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />} />;
 }

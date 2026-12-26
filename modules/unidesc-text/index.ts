@@ -15,7 +15,7 @@ type UnidescTextModule = {
   classifyAsync(inputUri: string, count: number): Promise<{ classes: number; probs: number[] }>;
 };
 
-// Android only. Missing in Expo Go and on the web, where Unidesc leaves handwriting to Gemini.
+// Android only. Missing in Expo Go and on the web, where Unisdek leaves handwriting to Gemini.
 const native = requireOptionalNativeModule<UnidescTextModule>('UnidescText');
 
 /** True when this phone can read writing itself, without internet. */
@@ -46,7 +46,7 @@ export async function saveGrayJpegNative(rawUri: string, width: number, height: 
 
 let readerChecked: Promise<boolean> | null = null;
 
-/** True when this app has Unidesc's own reader model (trained by tools/model/train.py). */
+/** True when this app has Unisdek's own reader model (trained by tools/model/train.py). */
 export function hasReader(): Promise<boolean> {
   if (!native || typeof native.hasReaderAsync !== 'function') return Promise.resolve(false);
   readerChecked ??= native.hasReaderAsync().catch(() => false);

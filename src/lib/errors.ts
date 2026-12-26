@@ -11,6 +11,6 @@ export function friendlyError(e: unknown): string {
   if (/network request failed|failed to fetch|fetch failed|network error/i.test(msg)) {
     return 'No internet connection. Check your data and try again.';
   }
-  // Messages written for the teacher (thrown by Unidesc itself) pass through unchanged.
+  // Messages written for the teacher (thrown by Unisdek itself) pass through unchanged.
   return msg.replace(/^Error code \d+: /, '').replace(/^Calling the '\w+' function has failed\s*→\s*Caused by:\s*/i, '');
 }

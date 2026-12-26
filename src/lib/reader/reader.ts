@@ -19,7 +19,7 @@ function drop(f: File) {
 
 /** A page photo (JPEG) as greyscale pixels, for cutting characters out of it. */
 export async function loadGray(uri: string): Promise<GrayImage | null> {
-  const raw = new File(Paths.cache, `unidesc-${randomUUID()}.gray`);
+  const raw = new File(Paths.cache, `unisdek-${randomUUID()}.gray`);
   try {
     const size = await grayImage(uri, raw.uri);
     if (!size) return null;
@@ -35,7 +35,7 @@ export async function loadGray(uri: string): Promise<GrayImage | null> {
 export { hasReader };
 
 /**
- * Reads each box (left, top, right, bottom in page pixels) with Unidesc's own model. Returns the
+ * Reads each box (left, top, right, bottom in page pixels) with Unisdek's own model. Returns the
  * probabilities for READER_CLASSES, one list per box, or null when the model is not in the app.
  */
 export async function classifyBoxes(page: GrayImage, boxes: number[][]): Promise<number[][] | null> {
@@ -49,7 +49,7 @@ export async function classifyBoxes(page: GrayImage, boxes: number[][]): Promise
   });
   // The model takes 0 (paper) to 255 (ink), like its training examples.
   for (let i = 0; i < input.length; i++) input[i] *= 255;
-  const file = new File(Paths.cache, `unidesc-${randomUUID()}.f32`);
+  const file = new File(Paths.cache, `unisdek-${randomUUID()}.f32`);
   try {
     await file.write(new Uint8Array(input.buffer));
     const out = await classifyFile(file.uri, boxes.length);

@@ -1,10 +1,10 @@
-// Runs Unidesc's on-phone sheet reader (the real TypeScript) against test photos.
+// Runs Unisdek's on-phone sheet reader (the real TypeScript) against test photos.
 // Run: node tools/test/test_scan.mjs <manifest.json> <questions> <options>
 const ROOT = new URL('../../', import.meta.url).pathname;
 import fs from 'fs';
 const ts = (await import(ROOT + 'node_modules/typescript/lib/typescript.js')).default;
 const jpeg = (await import(ROOT + 'node_modules/jpeg-js/index.js')).default;
-const out = '/tmp/unidesc-scan';
+const out = '/tmp/unisdek-scan';
 fs.mkdirSync(out, { recursive: true });
 const files = { layout: 'sheet/layout', geometry: 'scan/geometry', markers: 'scan/markers', read: 'scan/read' };
 for (const [name, rel] of Object.entries(files)) {

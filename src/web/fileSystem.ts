@@ -1,5 +1,5 @@
 /**
- * Unidesc's file store for the web version (the PWA). expo-file-system has no web version, so
+ * Unisdek's file store for the web version (the PWA). expo-file-system has no web version, so
  * metro.config.js swaps this in for it on the web. It offers the part of the File / Directory /
  * Paths API the app uses.
  *

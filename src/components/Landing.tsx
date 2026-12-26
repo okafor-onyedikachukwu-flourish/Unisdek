@@ -18,7 +18,7 @@ const STEPS: { title: string; text: string; bg: string; fg: string }[] = [
   },
   {
     title: 'Scan the scripts',
-    text: 'Print Unidesc bubble sheets, or let students write their answers on any paper. Photograph each script.',
+    text: 'Print Unisdek bubble sheets, or let students write their answers on any paper. Photograph each script.',
     bg: colors.accentSoft,
     fg: colors.accentText,
   },
@@ -31,15 +31,15 @@ const STEPS: { title: string; text: string; bg: string; fg: string }[] = [
 ];
 
 const FEATURES: { icon: IconName; title: string; text: string }[] = [
-  { icon: 'create-outline', title: 'Reads handwriting', text: "Unidesc's own reader runs on the phone. Hard-to-read answers can go to Gemini when you're online." },
+  { icon: 'create-outline', title: 'Reads handwriting', text: "Unisdek's own reader runs on the phone. Hard-to-read answers can go to Gemini when you're online." },
   { icon: 'print-outline', title: 'Bubble sheets to print', text: 'Make answer sheets for any exam as a PDF, or send them to a print shop.' },
   { icon: 'bar-chart-outline', title: 'Scores and reports', text: 'Class average, pass rate, the questions most students missed, and a spreadsheet to share.' },
-  { icon: 'people-outline', title: 'Class lists', text: 'Add a class list and Unidesc suggests names as you save, or reads the name off the script.' },
+  { icon: 'people-outline', title: 'Class lists', text: 'Add a class list and Unisdek suggests names as you save, or reads the name off the script.' },
   { icon: 'lock-closed-outline', title: 'Private', text: 'No accounts. Back up to Google Drive or WhatsApp whenever you like.' },
 ];
 
 /**
- * Unidesc's welcome page: what it does, the moving picture, how it works. The first open ends with
+ * Unisdek's welcome page: what it does, the moving picture, how it works. The first open ends with
  * setting up (`footer`); opened again from Settings, it ends with a way back.
  */
 export function Landing({ footer }: { footer: ReactNode }) {
@@ -57,7 +57,7 @@ export function Landing({ footer }: { footer: ReactNode }) {
         </View>
         <Text style={styles.h1}>Mark objective scripts in minutes.</Text>
         <Text style={styles.lead}>
-          Type the answer key once. Then point your phone at each script: a Unidesc bubble sheet, or answers written on any paper. Unidesc reads
+          Type the answer key once. Then point your phone at each script: a Unisdek bubble sheet, or answers written on any paper. Unisdek reads
           the answers, marks them and shows the score.
         </Text>
       </View>
@@ -85,7 +85,7 @@ export function Landing({ footer }: { footer: ReactNode }) {
           <Text style={styles.statText}>of handwritten digits read right</Text>
         </View>
       </View>
-      <Text style={[styles.pad, styles.small]}>Anything Unidesc isn&apos;t sure of is highlighted for you to check, so no score is saved on a guess.</Text>
+      <Text style={[styles.pad, styles.small]}>Anything Unisdek isn&apos;t sure of is highlighted for you to check, so no score is saved on a guess.</Text>
 
       <View style={styles.pad}>
         <Text style={styles.h2}>How it works</Text>
@@ -103,7 +103,7 @@ export function Landing({ footer }: { footer: ReactNode }) {
           ))}
         </View>
 
-        <Text style={styles.h2}>What Unidesc does</Text>
+        <Text style={styles.h2}>What Unisdek does</Text>
         <View style={{ gap: space.lg }}>
           {FEATURES.map((f) => (
             <View key={f.title} style={{ flexDirection: 'row', gap: space.md }}>

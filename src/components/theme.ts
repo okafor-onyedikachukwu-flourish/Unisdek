@@ -1,5 +1,5 @@
 /**
- * Unidesc colours, after the University of Nigeria Secondary School, Nsukka: UNN green and gold
+ * Unisdek colours, after the University of Nigeria Secondary School, Nsukka: UNN green and gold
  * on white, a bluish ash grey for text and lines, and the reddish brown of the school buildings
  * for warnings.
  */

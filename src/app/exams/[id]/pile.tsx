@@ -90,7 +90,7 @@ function Form({
         </Text>
       ) : (
         <Text style={styles.lead}>
-          Set these once for the whole pile. Then photograph script after script: Unidesc reads them while you go on, and you check the unsure
+          Set these once for the whole pile. Then photograph script after script: Unisdek reads them while you go on, and you check the unsure
           ones at the end. You can change these later.
         </Text>
       )}
@@ -123,7 +123,7 @@ function Form({
         {pile ? null : (
           <Field label="The scripts are on">
             <View style={styles.chips}>
-              <Chip label="Unidesc sheets" selected={mode === 'omr'} onPress={() => setMode('omr')} />
+              <Chip label="Unisdek sheets" selected={mode === 'omr'} onPress={() => setMode('omr')} />
               <Chip label="Any paper" selected={mode === 'handwritten'} onPress={() => setMode('handwritten')} />
             </View>
           </Field>
@@ -137,7 +137,7 @@ function Form({
             <Text style={styles.strong}>Save clear scripts by themselves</Text>
             <Text style={styles.muted}>
               {autoSave
-                ? 'Unidesc saves a script when every answer is clear and the name matches a student it knows. You can still open and change any of them.'
+                ? 'Unisdek saves a script when every answer is clear and the name matches a student it knows. You can still open and change any of them.'
                 : 'Every script waits for you to check the name and answers, then Save.'}
             </Text>
           </View>
@@ -150,7 +150,7 @@ function Form({
             tone="info"
             icon="information-circle-outline"
             title="In the browser, you type each name"
-            text="The web version can't read the names written on scripts (the Android app can). Unidesc still reads and marks every script while you go on; at the end you type each name and save."
+            text="The web version can't read the names written on scripts (the Android app can). Unisdek still reads and marks every script while you go on; at the end you type each name and save."
           />
         </View>
       ) : autoSave && classId !== null && names === 0 ? (
@@ -158,7 +158,7 @@ function Form({
           <Banner
             tone="warning"
             icon="people-outline"
-            title={`Unidesc doesn't know ${className}'s students yet`}
+            title={`Unisdek doesn't know ${className}'s students yet`}
             text="It can only fill in names it knows, so each script will wait for you to type the name. Add the class list first to save time."
           />
           <Button

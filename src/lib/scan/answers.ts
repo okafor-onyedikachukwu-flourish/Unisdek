@@ -4,7 +4,7 @@ import { mergeReads, type Chosen as GeminiChosen } from '../readHandwriting';
 
 /** One question as the result screen shows it, whichever reader read it. */
 export type ReadAnswer = {
-  /** The answer Unidesc offers; null when it has none and the teacher must pick. */
+  /** The answer Unisdek offers; null when it has none and the teacher must pick. */
   chosen: Chosen | null;
   /** Highlighted for the teacher to check before Save. */
   unsure: boolean;
@@ -29,7 +29,7 @@ export function omrAnswers(chars: string, count: number): ReadAnswer[] {
 }
 
 const WHY: Record<Why, string> = {
-  'not-found': 'Unidesc could not find this number on the script.',
+  'not-found': 'Unisdek could not find this number on the script.',
   lookalike: 'The letter is hard to read.',
   faint: 'The writing is faint or unclear.',
   'two-answers': 'More than one answer, or one crossed out.',

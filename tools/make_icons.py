@@ -1,4 +1,4 @@
-"""Makes every Unidesc icon from its shield, drawn after the UNSSN crest (tools/shield.py): green
+"""Makes every Unisdek icon from its shield, drawn after the UNSSN crest (tools/shield.py): green
 bands on a white shield with a gold cup in the middle, and the motto "Excellence through Honest
 Labour" on a ribbon under it.
 

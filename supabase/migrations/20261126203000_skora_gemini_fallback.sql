@@ -1,4 +1,4 @@
--- Unidesc: Gemini fallback models and fair daily limits.
+-- Unisdek: Gemini fallback models and fair daily limits.
 --
 -- 1. give_back_gemini_request: the read-handwriting Edge Function counts a
 --    request before asking Gemini. When no Gemini model answers (all busy,

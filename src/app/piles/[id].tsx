@@ -14,7 +14,7 @@ import { setPending } from '../../lib/scan/pending';
 import { formatDate } from '../../lib/sheet/render';
 import { useLoad } from '../../lib/useLoad';
 
-/** A pile of scripts (batch scanning): what Unidesc has read, saved, and left for the teacher to check. */
+/** A pile of scripts (batch scanning): what Unisdek has read, saved, and left for the teacher to check. */
 export default function PileScreen() {
   const { id: idParam } = useLocalSearchParams<{ id: string }>();
   const id = Number(idParam);
@@ -26,7 +26,7 @@ export default function PileScreen() {
     return { pile, scripts: await listPileScripts(db, id) };
   }, idParam);
 
-  // Unidesc goes on reading while this page is open: show each script as it is done.
+  // Unisdek goes on reading while this page is open: show each script as it is done.
   useEffect(() => watchPiles(reload), [reload]);
 
   if (loading) return <LoadingView />;
@@ -117,7 +117,7 @@ export default function PileScreen() {
         <Card style={{ marginTop: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <ActivityIndicator color={colors.primary} />
           <Text style={[styles.body, { flex: 1 }]}>
-            {`Reading ${reading.length} ${reading.length === 1 ? 'script' : 'scripts'}… Unidesc keeps going while the app is open.`}
+            {`Reading ${reading.length} ${reading.length === 1 ? 'script' : 'scripts'}… Unisdek keeps going while the app is open.`}
           </Text>
         </Card>
       ) : null}
@@ -153,7 +153,7 @@ export default function PileScreen() {
         <>
           <SectionTitle>{`Saved (${saved.length})`}</SectionTitle>
           <Text style={[styles.muted, { marginBottom: space.sm }]}>
-            {pile.autoSave ? 'Unidesc saved the clear ones by itself. Tap one to look at it or change an answer.' : 'Tap one to look at it or change an answer.'}
+            {pile.autoSave ? 'Unisdek saved the clear ones by itself. Tap one to look at it or change an answer.' : 'Tap one to look at it or change an answer.'}
           </Text>
           <View style={styles.list}>
             {saved.map((s, i) => (
@@ -169,7 +169,7 @@ export default function PileScreen() {
 }
 
 function details(p: Pile): string {
-  return [p.className, p.subject, formatDate(p.writtenOn), p.sheetType === 'omr' ? 'Unidesc sheets' : 'Any paper'].join(' · ');
+  return [p.className, p.subject, formatDate(p.writtenOn), p.sheetType === 'omr' ? 'Unisdek sheets' : 'Any paper'].join(' · ');
 }
 
 function why(item: PileScript): string {

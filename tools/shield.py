@@ -1,4 +1,4 @@
-"""Draws Unidesc's shield icon, after the UNSSN crest: green bands on a white shield, a gold
+"""Draws Unisdek's shield icon, after the UNSSN crest: green bands on a white shield, a gold
 lidded cup on a plinth in the middle, and the motto on a ribbon for the big versions."""
 import sys
 

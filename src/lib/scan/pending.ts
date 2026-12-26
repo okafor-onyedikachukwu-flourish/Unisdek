@@ -2,10 +2,10 @@ import { Directory, File, Paths } from 'expo-file-system';
 import type { PhoneAnswer, ReadFields } from '../handwriting/parse';
 import type { ReadAnswer } from './answers';
 
-/** A photo of one page, kept in Unidesc's scans folder until the script is saved or discarded. */
+/** A photo of one page, kept in Unisdek's scans folder until the script is saved or discarded. */
 export type ScriptPage = { uri: string; width: number; height: number };
 
-/** What happened when Unidesc needed Gemini for a handwritten script. */
+/** What happened when Unisdek needed Gemini for a handwritten script. */
 export type GeminiOutcome = {
   /** asking: the result screen is asking Gemini now; later: try again when online or less busy. */
   state: 'asking' | 'used' | 'off' | 'later' | 'failed';
@@ -19,7 +19,7 @@ export type GeminiOutcome = {
 export type PendingScript = {
   examId: number;
   sheetType: 'omr' | 'handwritten';
-  /** Unidesc sheets: one straightened page. Handwritten scripts: 1 to 4 page photos. */
+  /** Unisdek sheets: one straightened page. Handwritten scripts: 1 to 4 page photos. */
   pages: ScriptPage[];
   answers: ReadAnswer[];
   /** Handwritten scripts: the phone's own reading, kept so Gemini can be asked later. */
@@ -31,7 +31,7 @@ export type PendingScript = {
   queueId?: number;
   /** Handwritten scripts: the name, class and subject written at the top, as the phone read them. */
   fields?: ReadFields;
-  /** Unidesc sheets: the name, class and subject boxes cut out, for the result screen to read. */
+  /** Unisdek sheets: the name, class and subject boxes cut out, for the result screen to read. */
   fieldsImage?: { uri: string; rows: { key: keyof ReadFields; top: number; bottom: number }[] };
   /** Set when the script came from a pile (batch scanning), which then owns the photos. */
   pile?: PileLink;
@@ -44,7 +44,7 @@ export type PileLink = {
   classId: number;
   subject: string;
   writtenOn: string;
-  /** The student Unidesc matched, if any. */
+  /** The student Unisdek matched, if any. */
   studentName: string | null;
 };
 
@@ -103,7 +103,7 @@ export function rememberSaveDefaults(examId: number, d: SaveDefaults) {
   defaults.set(examId, d);
 }
 
-/** Unidesc sheet or any paper, as the teacher last chose for each exam. */
+/** Unisdek sheet or any paper, as the teacher last chose for each exam. */
 export type ScanMode = 'omr' | 'handwritten';
 const modes = new Map<number, ScanMode>();
 let lastMode: ScanMode = 'omr';

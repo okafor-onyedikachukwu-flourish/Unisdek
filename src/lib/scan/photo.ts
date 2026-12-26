@@ -9,7 +9,7 @@ import { rgbaToGray, type Gray } from './geometry';
 const MAX_SIDE = 1600;
 
 function tempFile(ext: string) {
-  return new File(Paths.cache, `unidesc-${randomUUID()}.${ext}`);
+  return new File(Paths.cache, `unisdek-${randomUUID()}.${ext}`);
 }
 
 function drop(f: File) {

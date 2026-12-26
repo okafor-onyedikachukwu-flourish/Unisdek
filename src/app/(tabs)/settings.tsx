@@ -150,8 +150,8 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
             <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>Gemini for unclear handwriting</Text>
             <Text style={{ fontSize: 13, lineHeight: 18, color: colors.muted }}>
               {WEB
-                ? "In the browser, Unidesc sends photos of handwritten scripts to Google's Gemini to read them (the Android app reads most handwriting on the phone). On the free tier, Google may use these photos to improve its products. Turn this off and you type handwritten answers yourself."
-                : "When the phone can't read handwriting clearly, Unidesc sends that photo to Google's Gemini. On the free tier, Google may use these photos to improve its products. Turn this off and you check unclear answers yourself."}
+                ? "In the browser, Unisdek sends photos of handwritten scripts to Google's Gemini to read them (the Android app reads most handwriting on the phone). On the free tier, Google may use these photos to improve its products. Turn this off and you type handwritten answers yourself."
+                : "When the phone can't read handwriting clearly, Unisdek sends that photo to Google's Gemini. On the free tier, Google may use these photos to improve its products. Turn this off and you check unclear answers yourself."}
             </Text>
           </View>
           <Switch
@@ -164,18 +164,18 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
         </View>
       </Card>
 
-      <SectionTitle>How well Unidesc reads</SectionTitle>
+      <SectionTitle>How well Unisdek reads</SectionTitle>
       <Card>
         <View style={{ marginBottom: space.sm }}>
           <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-            {"Unidesc's own reader: "}
+            {"Unisdek's own reader: "}
             {WEB ? 'in the Android app' : reader.data && modelInfo ? 'on' : 'not in this version yet'}
           </Text>
           <Text style={{ fontSize: 13, color: colors.muted }}>
             {reader.data && modelInfo
               ? `Reads handwritten letters on the phone, checked against ML Kit. On ${modelInfo.testExamples} test characters it had never seen: letters ${(modelInfo.lettersAtoE * 100).toFixed(1)}% right, numbers ${(modelInfo.digits * 100).toFixed(1)}%. Trained ${modelInfo.trainedOn}.`
               : WEB
-                ? 'The web version reads Unidesc sheets itself, and handwriting with Gemini.'
+                ? 'The web version reads Unisdek sheets itself, and handwriting with Gemini.'
                 : 'Until it is trained and built into the app, ML Kit and Gemini read handwriting.'}
           </Text>
         </View>
@@ -185,7 +185,7 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
             return (
               <View key={a.sheetType} style={{ marginBottom: space.sm }}>
                 <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>
-                  {a.sheetType === 'omr' ? 'Unidesc sheets' : 'Handwritten scripts'}: {right}% read right
+                  {a.sheetType === 'omr' ? 'Unisdek sheets' : 'Handwritten scripts'}: {right}% read right
                 </Text>
                 <Text style={{ fontSize: 13, color: colors.muted }}>
                   {`${a.answers} answers on ${a.scripts} ${a.scripts === 1 ? 'script' : 'scripts'}; you changed ${a.changed}.`}
@@ -195,7 +195,7 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
           })
         ) : (
           <Text style={{ fontSize: 14, lineHeight: 20, color: colors.muted }}>
-            Save a few scripts and Unidesc shows here how many of the answers it read you had to change.
+            Save a few scripts and Unisdek shows here how many of the answers it read you had to change.
           </Text>
         )}
       </Card>
@@ -223,11 +223,11 @@ function SettingsBody({ settings, justRestored, onRestored }: { settings: Settin
 
       <SectionTitle>About</SectionTitle>
       <Group>
-        <ListRow icon="sparkles-outline" title="Welcome page" subtitle="What Unidesc does and how it works" onPress={() => router.push('/about')} />
+        <ListRow icon="sparkles-outline" title="Welcome page" subtitle="What Unisdek does and how it works" onPress={() => router.push('/about')} />
       </Group>
 
       <Text style={{ fontSize: 12, color: colors.faint, textAlign: 'center', marginTop: space.lg }}>
-        Unidesc{build ? ` · build ${build}` : ''} · your data stays on this phone
+        Unisdek{build ? ` · build ${build}` : ''} · your data stays on this phone
       </Text>
     </Screen>
   );

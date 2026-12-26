@@ -1,5 +1,5 @@
 // The web version's service worker (Workbox), made after `expo export -p web`: it keeps every
-// file of the app, so Unidesc opens and marks Unidesc sheets with no internet.
+// file of the app, so Unisdek opens and marks Unisdek sheets with no internet.
 // Where the app is hosted: '' at a domain's root, '/unidesc' on GitHub Pages.
 const base = (process.env.WEB_BASE_URL ?? '').replace(/\/$/, '');
 

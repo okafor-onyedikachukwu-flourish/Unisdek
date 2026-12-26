@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 
 /**
  * New builds are published as GitHub Releases named "build-<number>" with the APK attached, in the
- * public project unidesc-releases (it holds only APKs, no code). The Unidesc project itself is
+ * public project unidesc-releases (it holds only APKs, no code). The app's own project (Unidesc on GitHub) is
  * private, so the app can't read its releases. See docs/updates.md.
  */
 const RELEASES = 'https://api.github.com/repos/okafor-onyedikachukwu-flourish/unidesc-releases/releases/latest';
@@ -42,7 +42,7 @@ export async function checkForUpdate(force = false): Promise<AvailableUpdate | n
 
 /** Downloads the new APK and opens Android's installer. Android then asks the user to confirm. */
 export async function downloadAndInstall(update: AvailableUpdate, onProgress: (fraction: number) => void) {
-  const target = new File(Paths.cache, `unidesc-${update.build}.apk`);
+  const target = new File(Paths.cache, `unisdek-${update.build}.apk`);
   if (target.exists) target.delete();
   const file = await File.downloadFileAsync(update.url, target, {
     idempotent: true,

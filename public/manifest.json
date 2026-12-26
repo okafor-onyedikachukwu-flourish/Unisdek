@@ -1,7 +1,7 @@
 {
-  "name": "Unidesc",
-  "short_name": "Unidesc",
-  "description": "Mark objective exam scripts with your phone's camera: Unidesc bubble sheets and handwritten answers.",
+  "name": "Unisdek",
+  "short_name": "Unisdek",
+  "description": "Mark objective exam scripts with your phone's camera: Unisdek bubble sheets and handwritten answers.",
   "id": "/",
   "start_url": "/",
   "scope": "/",

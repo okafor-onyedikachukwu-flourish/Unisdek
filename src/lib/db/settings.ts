@@ -3,9 +3,9 @@ import { transaction } from './index';
 
 /** Everything in the settings table, with its type. */
 export type Settings = {
-  /** Printed on Unidesc sheets. Optional. */
+  /** Printed on Unisdek sheets. Optional. */
   teacherName: string;
-  /** Printed on Unidesc sheets. Optional. */
+  /** Printed on Unisdek sheets. Optional. */
   schoolName: string;
   /** Pass rates count scores at or above this percentage. Starts at 50. */
   passMarkPercent: number;

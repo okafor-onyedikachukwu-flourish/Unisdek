@@ -1,5 +1,5 @@
 // read-handwriting/handler.ts: the request logic, kept apart from start-up so it can be tested.
-// read-handwriting: Unidesc's second reader for handwritten answer scripts.
+// read-handwriting: Unisdek's second reader for handwritten answer scripts.
 //
 // The phone calls this only when ML Kit could not read a script clearly
 // and Gemini is on in Settings. It sends one to four photos of the script;
@@ -236,7 +236,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
 
   const key = req.headers.get("apikey") ?? "";
   if (!key || !allowedKeys(deps.env).includes(key)) {
-    return fail(401, "unauthorized", "This request did not come from the Unidesc app.");
+    return fail(401, "unauthorized", "This request did not come from the Unisdek app.");
   }
 
   let body: unknown;
@@ -258,7 +258,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     allowed = await deps.takeRequest(job.deviceId, perPhone, allPhones);
   } catch (e) {
     console.error("take_gemini_request failed", e);
-    return fail(503, "gemini_busy", "Unidesc could not check today's limit. Try again later.");
+    return fail(503, "gemini_busy", "Unisdek could not check today's limit. Try again later.");
   }
   if (!allowed) {
     return fail(429, "limit_reached", "Today's Gemini limit is used up. Fix the unclear answers by hand, or try again tomorrow.");

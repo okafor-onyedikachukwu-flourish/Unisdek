@@ -6,10 +6,10 @@ import { Platform } from 'react-native';
 
 /**
  * New builds are published as GitHub Releases named "build-<number>" with the APK attached, in the
- * public project unidesc-releases (it holds only APKs, no code). The app's own project (Unidesc on GitHub) is
+ * public project unisdek-releases (it holds only APKs, no code). The app's own project (Unisdek on GitHub) is
  * private, so the app can't read its releases. See docs/updates.md.
  */
-const RELEASES = 'https://api.github.com/repos/okafor-onyedikachukwu-flourish/unidesc-releases/releases/latest';
+const RELEASES = 'https://api.github.com/repos/okafor-onyedikachukwu-flourish/unisdek-releases/releases/latest';
 
 export type AvailableUpdate = { build: number; url: string; sizeMb: number };
 

@@ -39,7 +39,7 @@ PARTS = {
     "test-labels-idx1": 116_323,
 }
 NAMES = [f"emnist-byclass-{part}-ubyte.gz" for part in PARTS]
-HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Unisdek-trainer/1.0 (+https://github.com/okafor-onyedikachukwu-flourish/Unidesc)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) Unisdek-trainer/1.0 (+https://github.com/okafor-onyedikachukwu-flourish/Unisdek)"}
 
 
 def _fetch(url: str, path: str) -> None:

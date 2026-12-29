@@ -35,6 +35,7 @@ import { loadPhoto, saveGrayJpeg } from '../../../lib/scan/photo';
 import { READ_HINTS, fieldsImage, readSheet, straighten } from '../../../lib/scan/read';
 import { useSettings } from '../../../lib/settings';
 import { useLoad } from '../../../lib/useLoad';
+import { sharpenCamera, takeSharpPhoto } from '../../../lib/platform/camera';
 
 export default function ScanScreen() {
   // pile: photograph a pile of scripts (batch scanning); from=pile: opened from the pile's page.
@@ -162,7 +163,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
     if (!pile || taking || !ready || !camera.current) return;
     setTaking(true);
     try {
-      const photo = await camera.current.takePictureAsync({ quality: 0.85 });
+      const photo = await takeSharpPhoto(camera.current, 0.85);
       if (!photo) return;
       const stored = keepPilePhoto(photo.uri, photo.width, photo.height);
       if (pile.sheetType === 'omr') {
@@ -235,6 +236,8 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
   // 2000 pixels. Use the smallest picture size the camera offers that is still big enough.
   async function onCameraReady() {
     setReady(true);
+    // The web version: ask the browser's camera for its sharpest picture (it starts at 640 × 480).
+    if (Platform.OS === 'web') void sharpenCamera();
     if (pictureSize !== undefined || Platform.OS === 'web') return;
     try {
       const sizes = (await camera.current?.getAvailablePictureSizesAsync()) ?? [];
@@ -344,7 +347,7 @@ function Scanner({ exam, pile, backToPile }: { exam: Exam; pile: Pile | null; ba
         setNotice({ tone: 'warning', title: `${MAX_PAGES} pages at most`, text: 'Tap Read script, or remove a page first.' });
         return;
       }
-      const photo = await camera.current.takePictureAsync({ quality: 0.9 });
+      const photo = await takeSharpPhoto(camera.current, 0.9);
       if (!photo) return;
       if (mode === 'omr') await readUnisdekSheet(photo.uri);
       else await addPages([photo.uri]);

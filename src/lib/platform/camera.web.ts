@@ -6,9 +6,11 @@
  * for the most it offers (up to 4K), with continuous focus, exposure and white balance. Each
  * script is then taken as a real still photo (Chrome's ImageCapture: the camera's own photo
  * pipeline, at full size), not a frame of the video, and kept at a size that still marks quickly.
- * In dim light the camera is brightened as it runs, and dark photos are lifted before reading.
+ * In dim light the camera is brightened as it runs; in real darkness a night view averages frames
+ * to cancel the grain (nightView.web.ts), and dark photos are lifted before reading.
  */
 import type { CameraView } from 'expo-camera';
+import { startNightView, type NightView } from './nightView.web';
 
 /** Most the live picture is asked for: 4K is the most phones and webcams give a browser. */
 const MOST = { width: 3840, height: 2160 };
@@ -67,6 +69,9 @@ export async function sharpenCamera(): Promise<void> {
   if (!camera || sharpened.has(camera.track)) return;
   const { video, track } = camera;
   sharpened.add(track);
+  // Laptop webcams count as front cameras, so expo-camera mirrors their picture like a selfie and
+  // the sheet's writing reads backwards. Photos are never mirrored: show the page as it is.
+  video.style.setProperty('transform', 'none', 'important');
 
   const caps = (track.getCapabilities?.() ?? {}) as Record<string, unknown>;
   const offered = (key: 'width' | 'height') => (caps[key] as Range | undefined)?.max;
@@ -101,29 +106,52 @@ export async function sharpenCamera(): Promise<void> {
   keepBright(video, track, caps);
 }
 
-/** Brightness of the middle of the picture, where the sheet goes, from 0 to 255. */
-function middleBrightness(video: HTMLVideoElement, canvas: HTMLCanvasElement): number | null {
+/** The night view running now, if any, with the light level of the picture under it. */
+let night: { track: MediaStreamTrack; view: NightView; bright: number } | null = null;
+
+/**
+ * Light in the middle of the picture, where the sheet goes (0–255): the middle value, which a
+ * bright window can't pull up as an average would, and the bright end (95th percentile).
+ */
+function middleLight(video: HTMLVideoElement, canvas: HTMLCanvasElement): { middle: number; bright: number } | null {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx || !video.videoWidth) return null;
-  // The middle half of the frame: a bright window or lamp at the edge doesn't count.
   const sx = video.videoWidth / 4;
   const sy = video.videoHeight / 4;
   ctx.drawImage(video, sx, sy, video.videoWidth / 2, video.videoHeight / 2, 0, 0, canvas.width, canvas.height);
   const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-  let sum = 0;
-  for (let i = 0; i < px.length; i += 4) sum += (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
-  return sum / (px.length / 4);
+  const levels: number[] = [];
+  for (let i = 0; i < px.length; i += 4) levels.push((px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8);
+  levels.sort((x, y) => x - y);
+  return { middle: levels[levels.length >> 1], bright: levels[Math.floor(levels.length * 0.95)] };
+}
+
+/** The curve strength that shows a picture whose middle is at `m` (0–1) at 42% brightness. */
+function curveFor(m: number): number {
+  const show = (g: number) => (1 - Math.exp(-g * m)) / (1 - Math.exp(-g));
+  if (m >= 0.42) return 0;
+  let lo = 0.01;
+  let hi = 60;
+  for (let i = 0; i < 30; i++) {
+    const g = (lo + hi) / 2;
+    if (show(g) < 0.42) lo = g;
+    else hi = g;
+  }
+  return (lo + hi) / 2;
 }
 
 const DARK = 85;
 const BRIGHT = 170;
+/** Below this the night view starts; above NIGHT_OFF (three times running) it stops. */
+const NIGHT_ON = 60;
+const NIGHT_OFF = 95;
 
 /**
  * In a dim room, or with a window behind the page, the picture is too dark to aim and to read.
- * About once a second this measures the middle of the picture and, while it is dark, raises the
- * camera's exposure (or, failing that, its brightness) as far as the camera allows. If it is
- * still dark after that, the preview is brightened on screen; photos get the same lift
- * (brightenPhoto), so what the teacher sees is what is read.
+ * Every 0.6 seconds this measures the middle of the picture. While it is dark it raises the
+ * camera's exposure (or, failing that, its brightness) towards the most the camera allows, and in
+ * real darkness it turns on the night view (nightView.web.ts): frames averaged to cancel the grain
+ * and dark tones lifted. Photos taken then come from the night view too (takeSharpPhoto).
  */
 function keepBright(video: HTMLVideoElement, track: MediaStreamTrack, caps: Record<string, unknown>) {
   type Control = { min: number; max: number; step?: number };
@@ -135,42 +163,72 @@ function keepBright(video: HTMLVideoElement, track: MediaStreamTrack, caps: Reco
   const settings = track.getSettings() as Record<string, unknown>;
   const start = pick && typeof settings[pick] === 'number' ? (settings[pick] as number) : 0;
   let value = control ? Math.min(Math.max(start, control.min), control.max) : 0;
-  const stride = control ? Math.max(control.step ?? 0, (control.max - control.min) / 12) : 0;
+  const stride = control ? Math.max(control.step ?? 0, (control.max - control.min) / 6) : 0;
+  let curve = 0;
+  let lightTicks = 0;
   let lift = 1;
+  let noWebGl = false;
   const canvas = document.createElement('canvas');
-  canvas.width = 48;
-  canvas.height = 27;
+  canvas.width = 64;
+  canvas.height = 36;
+
+  const stopNight = () => {
+    if (night?.track === track) {
+      night.view.stop();
+      night = null;
+    }
+    video.style.opacity = '';
+  };
 
   const timer = setInterval(() => {
     if (track.readyState !== 'live' || !video.isConnected) {
       clearInterval(timer);
+      stopNight();
       return;
     }
     if (document.hidden) return;
-    const level = middleBrightness(video, canvas);
-    if (level === null) return;
+    const light = middleLight(video, canvas);
+    if (!light) return;
+    const { middle, bright } = light;
 
     // 1. The camera's own exposure: real light, so it comes first.
     if (control && pick) {
       let next = value;
-      if (level < DARK && value < control.max) next = Math.min(control.max, value + stride);
-      else if (level > BRIGHT && value > start) next = Math.max(start, value - stride);
+      if (middle < DARK && value < control.max) next = Math.min(control.max, value + stride);
+      else if (middle > BRIGHT && value > start) next = Math.max(start, value - stride);
       if (next !== value) {
         value = next;
         void track.applyConstraints({ advanced: [{ [pick]: next } as MediaTrackConstraintSet] }).catch(() => undefined);
-        return; // measure again once the camera has changed
       }
     }
 
-    // 2. Still dark with the camera at its limit: brighten the preview on screen.
-    const atLimit = !control || value >= control.max;
-    const want = atLimit && level < DARK ? Math.min(2.5, 120 / Math.max(level, 8)) : 1;
+    // 2. Real darkness: the night view.
+    lightTicks = middle > NIGHT_OFF ? lightTicks + 1 : 0;
+    if (night?.track === track && (lightTicks >= 3 || !night.view.fits())) stopNight();
+    if (middle < NIGHT_ON && night?.track !== track && !noWebGl) {
+      const view = startNightView(video);
+      if (view) {
+        night = { track, view, bright };
+        curve = 0;
+      } else noWebGl = true;
+    }
+    if (night?.track === track) {
+      curve = curve * 0.5 + curveFor(Math.max(middle, 2) / 255) * 0.5;
+      // How many frames are averaged: about 19 in real darkness, about 6 in dim light.
+      night.view.set(curve, middle < 25 ? 0.9 : 0.7);
+      night.bright = bright;
+      video.style.opacity = '0';
+      return;
+    }
+
+    // 3. No WebGL: brighten the preview evenly, as far as 4 times.
+    const want = noWebGl && middle < DARK ? Math.min(4, 120 / Math.max(middle, 8)) : 1;
     const next = lift * 0.5 + want * 0.5;
     if (Math.abs(next - lift) > 0.02) {
       lift = next;
       video.style.filter = lift > 1.03 ? `brightness(${lift.toFixed(2)}) contrast(1.08)` : '';
     }
-  }, 800);
+  }, 600);
 }
 
 /**
@@ -251,6 +309,15 @@ async function stillPhoto(video: HTMLVideoElement, track: MediaStreamTrack, qual
 /** Takes the script's photo: a still photo where the browser can, otherwise a frame of the video. */
 export async function takeSharpPhoto(camera: CameraView, quality: number): Promise<Photo | undefined> {
   const live = liveCamera();
+  // In the dark: the night view's averaged frames, lifted evenly so the sheet's bright end is near white.
+  if (live && night?.track === live.track && night.view.fits()) {
+    const gain = Math.min(16, Math.max(1, (0.92 * 255) / Math.max(night.bright, 3)));
+    const image = night.view.photo(gain);
+    if (image) {
+      const photo = keepPhoto(image, image.width, image.height, quality);
+      if (photo) return photo;
+    }
+  }
   if (live) {
     try {
       const photo = await withTimeout(stillPhoto(live.video, live.track, quality), 6000);

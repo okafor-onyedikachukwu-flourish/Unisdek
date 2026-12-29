@@ -8,6 +8,7 @@ import { ErrorView, LoadingView } from '../components/ui';
 import { kickPiles } from '../lib/batch/reader';
 import { DB_NAME, prepareDatabase } from '../lib/db';
 import { initPlatform } from '../lib/platform/init';
+import { isFromOlderVersion, openNewestVersion } from '../lib/platform/newVersion';
 import { friendlyError } from '../lib/errors';
 import { SettingsProvider, useSettings } from '../lib/settings';
 
@@ -36,6 +37,18 @@ export default function RootLayout() {
 
 /** Shown if the database can't open, so the teacher sees a message instead of a blank screen. */
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  // Web version only: a screen from an older Unisdek after an update. Reload into the new one.
+  const olderVersion = isFromOlderVersion(error);
+  const [reloading] = useState(() => olderVersion && openNewestVersion());
+  if (reloading) return <LoadingView />;
+  if (olderVersion) {
+    return (
+      <ErrorView
+        message="Unisdek has been updated. Tap Try again to open the new version."
+        onRetry={() => window.location.reload()}
+      />
+    );
+  }
   return <ErrorView message={friendlyError(error)} onRetry={retry} />;
 }
 

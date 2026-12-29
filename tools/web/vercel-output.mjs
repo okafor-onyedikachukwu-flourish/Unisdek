@@ -23,6 +23,9 @@ writeFileSync(
         { src: '/sw.js', headers: { ...headers, 'Cache-Control': 'no-cache' }, continue: true },
         { src: '/(.*)', headers, continue: true },
         { handle: 'filesystem' },
+        // A piece of the app that isn't here (one from an older version) is "not found", never
+        // the app's page: given the page, the browser would run it as code and fail confusingly.
+        { src: '/_expo/(.*)', status: 404 },
         // One page app: every other address opens the app.
         { src: '/(.*)', dest: '/index.html' },
       ],

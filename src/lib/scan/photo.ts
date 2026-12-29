@@ -3,7 +3,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import jpeg from 'jpeg-js';
 import { grayImage, saveGrayJpegNative } from '../../../modules/unidesc-text';
-import { rgbaToGray, type Gray } from './geometry';
+import { levelGray, rgbaToGray, type Gray } from './geometry';
 
 /** Longest side, in pixels, that photos are reduced to before reading. Enough for every sheet layout. */
 const MAX_SIDE = 1600;
@@ -34,10 +34,10 @@ export async function loadPhoto(uri: string): Promise<Gray> {
     const size = await grayImage(photo.uri, raw.uri).catch(() => null);
     if (size) {
       const data = await raw.bytes();
-      if (data.length === size.width * size.height) return { data, width: size.width, height: size.height };
+      if (data.length === size.width * size.height) return levelGray({ data, width: size.width, height: size.height });
     }
     const decoded = jpeg.decode(await photo.bytes(), { useTArray: true, maxMemoryUsageInMB: 256 });
-    return rgbaToGray(decoded.data, decoded.width, decoded.height);
+    return levelGray(rgbaToGray(decoded.data, decoded.width, decoded.height));
   } finally {
     drop(photo);
     drop(raw);

@@ -6,6 +6,7 @@
  * for the most it offers (up to 4K), with continuous focus, exposure and white balance. Each
  * script is then taken as a real still photo (Chrome's ImageCapture: the camera's own photo
  * pipeline, at full size), not a frame of the video, and kept at a size that still marks quickly.
+ * In dim light the camera is brightened as it runs, and dark photos are lifted before reading.
  */
 import type { CameraView } from 'expo-camera';
 
@@ -97,6 +98,131 @@ export async function sharpenCamera(): Promise<void> {
   if (Object.keys(steady).length) {
     await track.applyConstraints({ advanced: [steady as MediaTrackConstraintSet] }).catch(() => undefined);
   }
+  keepBright(video, track, caps);
+}
+
+/** Brightness of the middle of the picture, where the sheet goes, from 0 to 255. */
+function middleBrightness(video: HTMLVideoElement, canvas: HTMLCanvasElement): number | null {
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx || !video.videoWidth) return null;
+  // The middle half of the frame: a bright window or lamp at the edge doesn't count.
+  const sx = video.videoWidth / 4;
+  const sy = video.videoHeight / 4;
+  ctx.drawImage(video, sx, sy, video.videoWidth / 2, video.videoHeight / 2, 0, 0, canvas.width, canvas.height);
+  const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  let sum = 0;
+  for (let i = 0; i < px.length; i += 4) sum += (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+  return sum / (px.length / 4);
+}
+
+const DARK = 85;
+const BRIGHT = 170;
+
+/**
+ * In a dim room, or with a window behind the page, the picture is too dark to aim and to read.
+ * About once a second this measures the middle of the picture and, while it is dark, raises the
+ * camera's exposure (or, failing that, its brightness) as far as the camera allows. If it is
+ * still dark after that, the preview is brightened on screen; photos get the same lift
+ * (brightenPhoto), so what the teacher sees is what is read.
+ */
+function keepBright(video: HTMLVideoElement, track: MediaStreamTrack, caps: Record<string, unknown>) {
+  type Control = { min: number; max: number; step?: number };
+  const pick = (['exposureCompensation', 'brightness'] as const).find((k) => {
+    const c = caps[k] as Control | undefined;
+    return c && typeof c.min === 'number' && typeof c.max === 'number' && c.max > c.min;
+  });
+  const control = pick ? (caps[pick] as Control) : null;
+  const settings = track.getSettings() as Record<string, unknown>;
+  const start = pick && typeof settings[pick] === 'number' ? (settings[pick] as number) : 0;
+  let value = control ? Math.min(Math.max(start, control.min), control.max) : 0;
+  const stride = control ? Math.max(control.step ?? 0, (control.max - control.min) / 12) : 0;
+  let lift = 1;
+  const canvas = document.createElement('canvas');
+  canvas.width = 48;
+  canvas.height = 27;
+
+  const timer = setInterval(() => {
+    if (track.readyState !== 'live' || !video.isConnected) {
+      clearInterval(timer);
+      return;
+    }
+    if (document.hidden) return;
+    const level = middleBrightness(video, canvas);
+    if (level === null) return;
+
+    // 1. The camera's own exposure: real light, so it comes first.
+    if (control && pick) {
+      let next = value;
+      if (level < DARK && value < control.max) next = Math.min(control.max, value + stride);
+      else if (level > BRIGHT && value > start) next = Math.max(start, value - stride);
+      if (next !== value) {
+        value = next;
+        void track.applyConstraints({ advanced: [{ [pick]: next } as MediaTrackConstraintSet] }).catch(() => undefined);
+        return; // measure again once the camera has changed
+      }
+    }
+
+    // 2. Still dark with the camera at its limit: brighten the preview on screen.
+    const atLimit = !control || value >= control.max;
+    const want = atLimit && level < DARK ? Math.min(2.5, 120 / Math.max(level, 8)) : 1;
+    const next = lift * 0.5 + want * 0.5;
+    if (Math.abs(next - lift) > 0.02) {
+      lift = next;
+      video.style.filter = lift > 1.03 ? `brightness(${lift.toFixed(2)}) contrast(1.08)` : '';
+    }
+  }, 800);
+}
+
+/**
+ * Lifts a dark or flat photo so its darkest ink is near black and its paper near white, the same
+ * for red, green and blue (colours stay true). Photos whose middle already uses most of the range
+ * are left as they are.
+ */
+function brightenPhoto(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const image = ctx.getImageData(0, 0, width, height);
+  const px = image.data;
+  // Judged on the middle, where the sheet is, as the live picture is (a window at the edge
+  // would otherwise make a dark sheet look fine).
+  const hist = new Uint32Array(256);
+  const every = Math.max(1, Math.round(Math.sqrt((width * height) / 4 / 200_000)));
+  let n = 0;
+  for (let y = height >> 2; y < (height * 3) >> 2; y += every) {
+    for (let x = width >> 2; x < (width * 3) >> 2; x += every) {
+      const i = (y * width + x) * 4;
+      hist[(px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8]++;
+      n++;
+    }
+  }
+  const at = (share: number) => {
+    let seen = 0;
+    for (let v = 0; v < 256; v++) if ((seen += hist[v]) >= share * n) return v;
+    return 255;
+  };
+  const lo = at(0.01);
+  const hi = at(0.99);
+  if ((hi - lo >= 170 && hi >= 170) || hi - lo < 24) return; // already good, or nothing on it
+  const lut = new Uint8ClampedArray(256);
+  for (let v = 0; v < 256; v++) lut[v] = ((v - lo) * 255) / (hi - lo);
+  for (let i = 0; i < px.length; i += 4) {
+    px[i] = lut[px[i]];
+    px[i + 1] = lut[px[i + 1]];
+    px[i + 2] = lut[px[i + 2]];
+  }
+  ctx.putImageData(image, 0, 0);
+}
+
+/** Draws a picture into a JPEG photo of at most KEEP_SIDE pixels, lifting it if it is dark. */
+function keepPhoto(source: CanvasImageSource, w: number, h: number, quality: number): Photo | null {
+  const scale = Math.min(1, KEEP_SIDE / Math.max(w, h));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
+  const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+  if (!ctx) return null;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  brightenPhoto(ctx, canvas.width, canvas.height);
+  return { uri: canvas.toDataURL('image/jpeg', quality), width: canvas.width, height: canvas.height };
 }
 
 /** A real still photo from the camera, at the most it offers, or null if the browser can't. */
@@ -116,15 +242,7 @@ async function stillPhoto(video: HTMLVideoElement, track: MediaStreamTrack, qual
   try {
     // Some webcams give a still no bigger than the video: then the video frame is as good.
     if (Math.max(image.width, image.height) < Math.max(video.videoWidth, video.videoHeight)) return null;
-    const scale = Math.min(1, KEEP_SIDE / Math.max(image.width, image.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.width * scale);
-    canvas.height = Math.round(image.height * scale);
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) return null;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return { uri: canvas.toDataURL('image/jpeg', quality), width: canvas.width, height: canvas.height };
+    return keepPhoto(image, image.width, image.height, quality);
   } finally {
     image.close();
   }
@@ -139,6 +257,11 @@ export async function takeSharpPhoto(camera: CameraView, quality: number): Promi
       if (photo) return photo;
     } catch {
       // Fall back to a frame of the video below.
+    }
+    const { video } = live;
+    if (video.videoWidth) {
+      const frame = keepPhoto(video, video.videoWidth, video.videoHeight, quality);
+      if (frame) return frame;
     }
   }
   return camera.takePictureAsync({ quality, imageType: 'jpg' });

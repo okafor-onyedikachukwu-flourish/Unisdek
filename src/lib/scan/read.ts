@@ -15,7 +15,7 @@ export type SheetRead = {
   toImage: Homography;
 };
 
-export type ReadFailure = { reason: 'no-markers' } | { reason: 'no-orientation' };
+export type ReadFailure = { reason: 'no-markers' } | { reason: 'no-orientation' } | { reason: 'not-lined-up' };
 
 export type ReadOutcome = ({ ok: true } & SheetRead) | ({ ok: false } & ReadFailure);
 
@@ -44,7 +44,42 @@ export function readSheet(g: Gray, exam: { questionCount: number; optionCount: n
   if (best.score < 0.4 || best.score - second.score < 0.2) return { ok: false, reason: 'no-orientation' };
 
   const count = Math.min(exam.questionCount, gridShape(exam.optionCount).perPage);
-  return { ok: true, answers: classify(bubbleDarkness(g, best.h, count, exam.optionCount)), toImage: best.h };
+  const answers = classify(bubbleDarkness(g, best.h, count, exam.optionCount));
+  if (!linedUp(g, best.h, count, exam.optionCount, answers)) return { ok: false, reason: 'not-lined-up' };
+  return { ok: true, answers, toImage: best.h };
+}
+
+// Points on each printed bubble's outline (radius 2.3 mm) and on the paper just outside it (3 mm).
+const OUTLINE: Point[] = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2;
+  return [Math.cos(a) * 2.3, Math.sin(a) * 2.3] as Point;
+});
+
+/**
+ * A safety check before trusting a read. If something was taken for a corner square (a shadow,
+ * a covered corner), the page is mapped wrongly: the printed bubble outlines then don't fall where
+ * they should, and most answers come out blank or unsure. Such a read is refused, so the teacher
+ * takes another photo instead of getting a wrong score. Tested: correct reads, blurred and dark
+ * ones too, have outlines below 0.94 of the paper's brightness or at most 14% of answers unsure;
+ * wrong mappings had 0.92 and 73%.
+ */
+function linedUp(g: Gray, toImage: Homography, count: number, optionCount: number, answers: string): boolean {
+  let unsure = 0;
+  for (const a of answers) if (a === '-' || a === '#' || (a >= 'a' && a <= 'e')) unsure++;
+  if (unsure <= count * 0.4) return true;
+  const shape = gridShape(optionCount);
+  const ratios: number[] = [];
+  for (let i = 0; i < count; i++) {
+    for (let o = 0; o < optionCount; o++) {
+      const c = bubbleCentre(i, o, shape);
+      let outline = 0;
+      for (const [dx, dy] of OUTLINE) outline += sample(g, ...project(toImage, c.x + dx, c.y + dy));
+      const ring = RING.map(([dx, dy]) => sample(g, ...project(toImage, c.x + dx, c.y + dy))).sort((a, b) => a - b);
+      ratios.push(outline / OUTLINE.length / Math.max(ring[Math.floor(ring.length * 0.75)], 1));
+    }
+  }
+  ratios.sort((a, b) => a - b);
+  return ratios[ratios.length >> 1] < 0.86;
 }
 
 /** How dark the orientation square looks for this mapping, from 0 (paper) to 1 (black). */
@@ -221,4 +256,6 @@ export const READ_HINTS: Record<ReadFailure['reason'], string> = {
   'no-markers': "Couldn't find the four black squares. Fit the whole sheet in the photo, on a plain surface, with good light.",
   'no-orientation':
     "Found the sheet, but couldn't tell which way up it is. Make sure the small square beside the top-left corner isn't covered or in shadow.",
+  'not-lined-up':
+    "Couldn't line up the sheet, so it wasn't marked. Make sure all four black squares show with nothing over them, hold the phone steady, and use good light.",
 };

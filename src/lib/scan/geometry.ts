@@ -13,6 +13,62 @@ export function rgbaToGray(rgba: Uint8Array, width: number, height: number): Gra
   return { data, width, height };
 }
 
+/**
+ * Stretches a dark or flat photo (dim room, grey day) so its darkest ink is near black and its
+ * paper near white. The corner squares are found by a fixed margin of darkness, which a dark photo
+ * can miss. Photos whose middle already uses most of the range are returned as they are.
+ */
+export function levelGray(g: Gray): Gray {
+  const { data, width: W, height: H } = g;
+  // Judged on the middle of the photo, where the sheet is: a bright window or lamp at the edge
+  // would otherwise make a dark sheet look fine.
+  const hist = new Uint32Array(256);
+  const every = Math.max(1, Math.round(Math.sqrt((W * H) / 4 / 200_000)));
+  let n = 0;
+  for (let y = H >> 2; y < (H * 3) >> 2; y += every) {
+    for (let x = W >> 2; x < (W * 3) >> 2; x += every) {
+      hist[data[y * W + x]]++;
+      n++;
+    }
+  }
+  const at = (share: number) => {
+    let seen = 0;
+    for (let v = 0; v < 256; v++) if ((seen += hist[v]) >= share * n) return v;
+    return 255;
+  };
+  const lo = at(0.01);
+  const hi = at(0.99);
+  if ((hi - lo >= 170 && hi >= 170) || hi - lo < 24) return g;
+  // A strong lift also lifts the photo's grain, which can blur a corner square into its
+  // surroundings: smooth the grain away first (3 × 3 average) when the lift is more than double.
+  const source = 255 / (hi - lo) > 2 ? smooth3(g) : data;
+  const lut = new Uint8Array(256);
+  for (let v = 0; v < 256; v++) lut[v] = Math.max(0, Math.min(255, Math.round(((v - lo) * 255) / (hi - lo))));
+  const out = new Uint8Array(data.length);
+  for (let i = 0; i < data.length; i++) out[i] = lut[source[i]];
+  return { data: out, width: g.width, height: g.height };
+}
+
+/** Each pixel averaged with its eight neighbours (edges use the pixels that exist). */
+function smooth3(g: Gray): Uint8Array {
+  const { data, width: W, height: H } = g;
+  const rows = new Uint16Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const r = y * W;
+    for (let x = 0; x < W; x++) {
+      rows[r + x] = data[r + x] + (x > 0 ? data[r + x - 1] : data[r + x]) + (x < W - 1 ? data[r + x + 1] : data[r + x]);
+    }
+  }
+  const out = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) {
+    const r = y * W;
+    const up = y > 0 ? r - W : r;
+    const down = y < H - 1 ? r + W : r;
+    for (let x = 0; x < W; x++) out[r + x] = ((rows[up + x] + rows[r + x] + rows[down + x]) / 9 + 0.5) | 0;
+  }
+  return out;
+}
+
 /** Brightness at a fractional position (bilinear). Outside the image counts as white. */
 export function sample(g: Gray, x: number, y: number): number {
   const { data, width, height } = g;

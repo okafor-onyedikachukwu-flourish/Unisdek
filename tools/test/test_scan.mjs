@@ -17,7 +17,7 @@ for (const [name, rel] of Object.entries(files)) {
     .replace("from './markers'", "from './markers.mjs'");
   fs.writeFileSync(`${out}/${name}.mjs`, js);
 }
-const { rgbaToGray } = await import(`${out}/geometry.mjs`);
+const { rgbaToGray, levelGray } = await import(`${out}/geometry.mjs`);
 const { readSheet } = await import(`${out}/read.mjs`);
 const [manifestPath, qCount, opts] = process.argv.slice(2);
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
@@ -25,7 +25,10 @@ let bad = 0;
 for (const m of manifest) {
   const t0 = Date.now();
   const img = jpeg.decode(fs.readFileSync(m.file), { useTArray: true });
-  const g = rgbaToGray(img.data, img.width, img.height);
+  // As the app's loadPhoto does: dark or flat photos are lifted first. NO_LEVEL=1 reads them as
+  // the app did before that, to compare.
+  const gray = rgbaToGray(img.data, img.width, img.height);
+  const g = process.env.NO_LEVEL ? gray : levelGray(gray);
   const t1 = Date.now();
   const r = readSheet(g, { questionCount: Number(qCount), optionCount: Number(opts) });
   const t2 = Date.now();
